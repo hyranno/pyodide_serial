@@ -1,0 +1,20 @@
+.scratch/
+
+*.local.*
+*_local.*
+*.local/
+
+# Personal secrets, such as a GitHub token loaded by hand
+.env
+.env.*
+
+# Files operating systems and editors leave behind (not .vscode/, whose shared settings may be committed)
+.DS_Store
+Thumbs.db
+*~
+.idea/
+
+# Personal devcontainer configuration
+/.devcontainer/local/
+
+__pycache__/

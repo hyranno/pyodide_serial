@@ -1,0 +1,21 @@
+{
+	"name": "pyodide_serial_dev",
+	"dockerComposeFile": "compose.yml",
+	"features": {
+		"ghcr.io/devcontainers/features/git": {},
+		"ghcr.io/devcontainers/features/github-cli:1": {}
+	},
+    "service": "app",
+    "workspaceFolder": "/workspace",
+	"overrideCommand": true,
+	// Run the checks of CI from git hooks (.githooks/).
+	"postCreateCommand": "git config core.hooksPath .githooks",
+	"customizations": {
+		"vscode": {
+			"extensions": [
+				"tamasfe.even-better-toml",
+				"eamodio.gitlens"
+			]
+		}
+	}
+}
