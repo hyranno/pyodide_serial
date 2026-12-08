@@ -66,5 +66,12 @@ Then open <http://localhost:8000/> in Chrome or Edge.
 VS Code forwards the port from the devcontainer, so a browser on the host (e.g. Windows) can open it.
 Web Serial needs a secure context; `localhost` is one.
 
+If the browser shows another page, a cache or service worker of another site served earlier
+at the same origin (e.g. another JupyterLite at `localhost:8000`) is answering.
+Clear it in DevTools (Application → Storage → Clear site data) and reload,
+or serve on another port: `uv run jupyter lite serve --port 8123`.
+
+The warning `install jupyterlab_server to load translations` is harmless: only the UI translations are skipped.
+
 The Claude Code bash sandbox gives each command its own network,
 so a server started there cannot be reached from the browser. Start `jupyter lite serve` in a normal terminal.
