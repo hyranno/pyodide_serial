@@ -1,0 +1,43 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "pyodide-serial"
+dynamic = ["version"]
+description = "pyserial-compatible synchronous serial ports over Web Serial for Pyodide, so that PyVISA (pyvisa-py) works in the browser"
+readme = "README.md"
+license = "MIT OR Apache-2.0"
+license-files = ["LICENSE-MIT", "LICENSE-APACHE"]
+authors = [{ name = "hyranno" }]
+requires-python = ">=3.12"
+classifiers = [
+    "Development Status :: 1 - Planning",
+    "Programming Language :: Python :: 3",
+    "Topic :: System :: Hardware :: Hardware Drivers",
+]
+dependencies = []
+
+[dependency-groups]
+dev = [
+    "pytest",
+    "ruff",
+    "jupyterlite-core",
+    "jupyterlite-pyodide-kernel",
+]
+
+[tool.hatch.version]
+path = "src/pyodide_serial/__init__.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/pyodide_serial"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+extend-exclude = ["site/_output"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B"]

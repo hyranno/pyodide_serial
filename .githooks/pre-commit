@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# Same checks as CI (.github/workflows/ci.yml).
+set -euo pipefail
+
+uv run ruff check
+uv run ruff format --check
+uv run pytest -q
