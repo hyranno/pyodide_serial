@@ -62,14 +62,14 @@ cd site
 uv run jupyter lite serve
 ```
 
-Then open <http://localhost:8000/> in Chrome or Edge.
+Then open <http://localhost:8123/> in Chrome or Edge.
 VS Code forwards the port from the devcontainer, so a browser on the host (e.g. Windows) can open it.
 Web Serial needs a secure context; `localhost` is one.
 
-If the browser shows another page, a cache or service worker of another site served earlier
-at the same origin (e.g. another JupyterLite at `localhost:8000`) is answering.
-Clear it in DevTools (Application → Storage → Clear site data) and reload,
-or serve on another port: `uv run jupyter lite serve --port 8123`.
+The port is set to 8123 in `site/jupyter_lite_config.json`, not the default 8000,
+to avoid the cache and service worker of other sites served earlier at `localhost:8000`.
+If the browser still shows another page, clear the site data in DevTools
+(Application → Storage → Clear site data) and reload, or pass another port with `--port`.
 
 The warning `install jupyterlab_server to load translations` is harmless: only the UI translations are skipped.
 

@@ -1,6 +1,9 @@
 {
   "LiteBuildConfig": {
-    "contents": ["content"],
-    "output_dir": "_output"
+    "contents": [
+      "content"
+    ],
+    "output_dir": "_output",
+    "port": 8123
   }
 }
