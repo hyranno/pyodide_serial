@@ -18,3 +18,13 @@ Thumbs.db
 /.devcontainer/local/
 
 __pycache__/
+
+# Python tooling
+.venv/
+.pytest_cache/
+.ruff_cache/
+dist/
+
+# JupyterLite build output
+site/_output/
+site/.jupyterlite.doit.db

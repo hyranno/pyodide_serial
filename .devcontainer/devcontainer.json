@@ -3,18 +3,23 @@
 	"dockerComposeFile": "compose.yml",
 	"features": {
 		"ghcr.io/devcontainers/features/git": {},
-		"ghcr.io/devcontainers/features/github-cli:1": {}
+		"ghcr.io/devcontainers/features/github-cli:1": {},
+		// Node.js 26 (LTS) runs Pyodide with JSPI for the integration tests.
+		"ghcr.io/devcontainers/features/node:1": {
+			"version": "26"
+		}
 	},
     "service": "app",
     "workspaceFolder": "/workspace",
 	"overrideCommand": true,
-	// Run the checks of CI from git hooks (.githooks/).
-	"postCreateCommand": "git config core.hooksPath .githooks",
+	// Run the checks of CI from git hooks (.githooks/), and create .venv with the dev dependencies.
+	"postCreateCommand": "git config core.hooksPath .githooks && uv sync",
 	"customizations": {
 		"vscode": {
 			"extensions": [
 				"tamasfe.even-better-toml",
-				"eamodio.gitlens"
+				"eamodio.gitlens",
+				"charliermarsh.ruff"
 			]
 		}
 	}

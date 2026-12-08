@@ -1,0 +1,70 @@
+# Development setup
+
+## Devcontainer
+
+Open the repository in the devcontainer (`.devcontainer/`). It provides:
+
+- Python 3 and [uv](https://docs.astral.sh/uv/)
+- Node.js 26 (LTS), to run Pyodide with JSPI in integration tests
+- `arduino-cli` with the ESP32 core (`esp32:esp32`), for the firmware of the development board
+
+After the container is created, `postCreateCommand` runs:
+
+- `git config core.hooksPath .githooks`, which enables the pre-commit hook
+- `uv sync`, which creates `.venv/` with the development dependencies
+
+Check the tools:
+
+```sh
+uv run pytest -q
+uv run ruff check
+node -e 'console.log(process.version, typeof WebAssembly.Suspending)'  # "function" when JSPI is available
+arduino-cli core list
+```
+
+## Checks
+
+The pre-commit hook (`.githooks/pre-commit`) and CI (`.github/workflows/ci.yml`) run the same checks:
+
+```sh
+uv run ruff check
+uv run ruff format --check
+uv run pytest -q
+```
+
+CI also builds the JupyterLite site.
+
+## JupyterLite site for manual tests
+
+`site/` holds a JupyterLite site to try the package in a browser.
+`site/content/` holds its notebooks; `check-kernel.ipynb` shows the Python and Pyodide versions
+and whether JSPI and Web Serial are available in the kernel.
+
+Build it:
+
+```sh
+cd site
+uv run jupyter lite build
+```
+
+The output goes to `site/_output/` (not committed).
+The kernel (`jupyterlite-pyodide-kernel`) loads Pyodide from the jsDelivr CDN at run time,
+so the browser needs Internet access. Its version is in the built files:
+
+```sh
+grep -rhoE 'cdn\.jsdelivr\.net/pyodide/v[0-9.a-z]+' _output | sort -u
+```
+
+Serve it:
+
+```sh
+cd site
+uv run jupyter lite serve
+```
+
+Then open <http://localhost:8000/> in Chrome or Edge.
+VS Code forwards the port from the devcontainer, so a browser on the host (e.g. Windows) can open it.
+Web Serial needs a secure context; `localhost` is one.
+
+The Claude Code bash sandbox gives each command its own network,
+so a server started there cannot be reached from the browser. Start `jupyter lite serve` in a normal terminal.
