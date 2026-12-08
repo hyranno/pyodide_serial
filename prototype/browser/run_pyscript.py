@@ -4,6 +4,7 @@ Usage, from the repository root:
 
     uv run python prototype/browser/run_pyscript.py                 # Chromium and Firefox
     uv run python prototype/browser/run_pyscript.py chromium --no-build
+    uv run python prototype/browser/run_pyscript.py moz-firefox   # a released Firefox
 
 Builds the prototype's wheel, serves prototype/ on localhost in this process and opens
 prototype/pyscript/index.html (main.py run asynchronously, PyScript's default) and
@@ -23,7 +24,7 @@ import tempfile
 import time
 
 from playwright.sync_api import sync_playwright
-from run import FAKE_SERIAL_JS, PROTOTYPE, log, proxy_settings, serve, summarize
+from run import FAKE_SERIAL_JS, PROTOTYPE, launch, log, serve, summarize
 
 DONE = "BROWSER CHECKS DONE"
 HANDLERS = {
@@ -92,7 +93,10 @@ def main():
     parser.add_argument("browsers", nargs="*", default=["chromium", "firefox"])
     parser.add_argument("--no-build", action="store_true", help="use the built wheel")
     parser.add_argument("--timeout", type=float, default=300, help="seconds per page")
+    parser.add_argument("--executable", help="the browser's executable (one browser only)")
     args = parser.parse_args()
+    if args.executable and len(args.browsers) != 1:
+        parser.error("--executable needs exactly one browser")
 
     if not args.no_build:
         build()
@@ -101,9 +105,9 @@ def main():
     with sync_playwright() as playwright:
         for name in args.browsers:
             home = tempfile.mkdtemp(prefix="run-browser-home-")
-            env = {"HOME": home} if name == "firefox" else None
+            env = {"HOME": home} if "firefox" in name else None
             try:
-                browser = getattr(playwright, name).launch(proxy=proxy_settings(), env=env)
+                browser = launch(playwright, name, args.executable, env)
                 for mode, query in [("async", "index.html"), ("sync", "sync.html")]:
                     label = f"{name} {mode}"
                     url = f"{base_url}/pyscript/{query}"

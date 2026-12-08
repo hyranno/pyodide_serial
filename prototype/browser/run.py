@@ -4,6 +4,10 @@ Usage, from the repository root:
 
     uv run python prototype/browser/run.py                  # Chromium and Firefox
     uv run python prototype/browser/run.py chromium --no-build
+    uv run python prototype/browser/run.py moz-firefox --executable /path/to/firefox
+
+"moz-firefox" drives a release build of Firefox over WebDriver BiDi (Playwright's own "firefox"
+is a patched build). Without --executable, it uses `firefox` on the PATH (the devcontainer's).
 
 Builds the prototype's wheel and the JupyterLite site (prototype/site), serves the site on
 localhost in this process, opens site/content/browser-checks.ipynb, runs its cells one at a time
@@ -124,16 +128,49 @@ def log(*args):
     print(*args, flush=True)
 
 
-def run_browser(playwright, name, base_url, timeout, run_all=False):
+def proxy_prefs():
+    """The proxy as Firefox prefs: over WebDriver BiDi, the proxy option misses the workers."""
+    proxy = proxy_settings()
+    if not proxy:
+        return {}
+    server = urllib.parse.urlsplit(proxy["server"])
+    return {
+        "network.proxy.type": 1,
+        "network.proxy.http": server.hostname,
+        "network.proxy.http_port": server.port,
+        "network.proxy.ssl": server.hostname,
+        "network.proxy.ssl_port": server.port,
+        "network.proxy.no_proxies_on": proxy["bypass"],
+        "network.proxy.allow_hijacking_localhost": False,
+    }
+
+
+def launch(playwright, name, executable, env):
+    if name.startswith("moz-firefox"):
+        # The proxy option still answers the proxy's authentication.
+        return playwright.firefox.launch(
+            channel=name,
+            executable_path=executable or shutil.which("firefox"),
+            proxy=proxy_settings(),
+            firefox_user_prefs=proxy_prefs(),
+            env=env,
+        )
+    return getattr(playwright, name).launch(
+        executable_path=executable, proxy=proxy_settings(), env=env
+    )
+
+
+def run_browser(playwright, name, base_url, timeout, run_all=False, executable=None):
     log(f"[{name}] launching")
+    firefox = "firefox" in name
     # Firefox writes under $HOME, which may be read-only (e.g. in the Claude Code sandbox).
     home = tempfile.mkdtemp(prefix="run-browser-home-")
-    env = {**os.environ, "HOME": home} if name == "firefox" else None
-    browser = getattr(playwright, name).launch(proxy=proxy_settings(), env=env)
+    env = {**os.environ, "HOME": home} if firefox else None
+    browser = launch(playwright, name, executable, env)
     version = browser.version
     # Playwright's Firefox fails the service worker's fetches through an authenticating proxy
     # (Pyodide from the CDN). Without the service worker, the kernel reads files another way.
-    blocked = name == "firefox" and proxy_settings() is not None
+    blocked = firefox and proxy_settings() is not None
     context = browser.new_context(service_workers="block" if blocked else "allow")
     context.add_init_script(FAKE_SERIAL_JS)
     page = context.new_page()
@@ -219,7 +256,10 @@ def main():
         "--run-all", action="store_true", help="run all cells at once instead of one by one"
     )
     parser.add_argument("--timeout", type=float, default=300, help="seconds per browser")
+    parser.add_argument("--executable", help="the browser's executable (one browser only)")
     args = parser.parse_args()
+    if args.executable and len(args.browsers) != 1:
+        parser.error("--executable needs exactly one browser")
 
     if not args.no_build:
         build()
@@ -228,7 +268,9 @@ def main():
     with sync_playwright() as playwright:
         for name in args.browsers:
             try:
-                result = run_browser(playwright, name, base_url, args.timeout, args.run_all)
+                result = run_browser(
+                    playwright, name, base_url, args.timeout, args.run_all, args.executable
+                )
                 results[name] = summarize(name, *result)
             except Exception as e:  # e.g. a browser that is not installed
                 print(f"\n===== {name}: could not run: {type(e).__name__}: {e}")

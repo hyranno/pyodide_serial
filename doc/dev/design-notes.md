@@ -88,8 +88,18 @@ on Linux, with the mock port (2026-12-08).
 
 - Both pass steps 1-6 and 8. Firefox 159 has JSPI (`can_run_sync()` is true) and `navigator.serial`
   in the kernel worker; its page-side `requestPort()` (a real dialog) is not checked, since the runner
-  puts a fake `navigator.serial` in the page. Playwright's Firefox is a patched build, so this needs
-  a check in a released Firefox.
+  puts a fake `navigator.serial` in the page.
+- A released Firefox 162 (Linux, headless, driven over WebDriver BiDi as `moz-firefox`) passes the same steps,
+  and steps 1-6 and 9 on PyScript (2026-12-08). It has `WebAssembly.Suspending` and `navigator.serial` in the
+  page and in workers, with the prefs `dom.webserial.enabled` and `dom.webserial.gated` true and
+  `javascript.options.wasm_js_promise_integration` true.
+- Firefox's Web Serial is gated by a site permission add-on, as Web MIDI is: by Mozilla's announcement, the first
+  `requestPort()` of a site shows the add-on prompt before the port chooser. On `localhost`, a click that calls
+  `requestPort()` showed the port chooser at once ("Allow localhost:PORT to access your serial ports?").
+  The add-on prompt on a real site and the chooser with a real port still need a check by a person.
+- Over WebDriver BiDi, Playwright's `proxy` option does not reach the workers (the kernel worker fails to load
+  Pyodide with `NS_ERROR_UNKNOWN_HOST`). The runner also sets the proxy with Firefox prefs; the `proxy`
+  option still answers the proxy's authentication.
 - A mock that schedules one `setTimeout` per chunk reorders bytes now and then (often in Firefox, at 1 Mbps):
   timers with close deadlines do not always fire in order. The mock port sends from one queue with one timer.
 - In headless Chromium only: with Run All (`notebook:run-all-cells`), the page's answer to the button of

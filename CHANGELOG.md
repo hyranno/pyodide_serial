@@ -15,3 +15,4 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   which the devcontainer now installs.
 - `prototype/pyscript/` and `prototype/browser/run_pyscript.py`: the same checks on the main thread
   with PyScript, where the port is chosen with a button in the page.
+- `moz-firefox` in the browser checks: a released Firefox (the devcontainer installs it in `/opt/firefox`).

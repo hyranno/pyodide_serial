@@ -66,7 +66,11 @@ As with the main site, start the server in a normal terminal, not in the Claude 
 ```sh
 uv run python prototype/browser/run.py                       # build, then Chromium and Firefox
 uv run python prototype/browser/run.py chromium --no-build   # one browser, without building
+uv run python prototype/browser/run.py moz-firefox            # a released Firefox
 ```
+
+`moz-firefox` drives a released Firefox (the devcontainer's `/opt/firefox`, or `--executable PATH`) over
+WebDriver BiDi, since Playwright's own Firefox is a patched build. Like Firefox, it is only recorded.
 
 It builds the wheel and the site, serves the site on `localhost` in the same process
 (so it also works in the Claude Code sandbox), opens `browser-checks.ipynb`, runs its cells one at a
@@ -96,6 +100,7 @@ From the repository root:
 ```sh
 uv run python prototype/browser/run_pyscript.py                       # build, then Chromium and Firefox
 uv run python prototype/browser/run_pyscript.py chromium --no-build
+uv run python prototype/browser/run_pyscript.py moz-firefox
 ```
 
 It serves `prototype/` on `localhost` and opens two pages: `pyscript/index.html` runs `main.py`

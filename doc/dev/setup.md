@@ -8,6 +8,7 @@ Open the repository in the devcontainer (`.devcontainer/`). It provides:
 - Node.js 26 (LTS), to run Pyodide with JSPI in integration tests
 - `arduino-cli` with the ESP32 core (`esp32:esp32`), for the firmware of the development board
 - Playwright's headless Chromium and Firefox with their system libraries, for checks in a browser without a person
+- a released Firefox in `/opt/firefox` (`firefox` on the PATH), as Playwright's Firefox is a patched build
 
 After the container is created, `postCreateCommand` runs:
 
