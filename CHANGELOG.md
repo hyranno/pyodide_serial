@@ -13,3 +13,5 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   with a mock port, and a JupyterLite site that loads it at kernel start. Findings in `doc/dev/design-notes.md`.
 - `prototype/browser/run.py`: runs the phase 1 checks in headless Chromium and Firefox (Playwright),
   which the devcontainer now installs.
+- `prototype/pyscript/` and `prototype/browser/run_pyscript.py`: the same checks on the main thread
+  with PyScript, where the port is chosen with a button in the page.

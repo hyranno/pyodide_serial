@@ -16,6 +16,8 @@ Technical findings are kept in [doc/dev/design-notes.md](../doc/dev/design-notes
 | `node/` | Runs the checks on Pyodide in Node.js with the mock port |
 | `browser/run.py` | Runs the checks in headless Chromium and Firefox (Playwright) with the mock port |
 | `checks/browser_checks.py` | The steps that `browser/run.py` runs through `site/content/browser-checks.ipynb` |
+| `pyscript/` | A PyScript page that runs the same checks on the main thread (step 9), and checks `run_sync` in event handlers |
+| `browser/run_pyscript.py` | Runs `pyscript/` in headless Chromium and Firefox |
 | `site/` | A JupyterLite site that loads the prototype's wheel at kernel start, with `phase1-checks.ipynb` (manual) and `browser-checks.ipynb` (for `browser/run.py`) |
 
 ## Build the wheel
@@ -85,3 +87,22 @@ What it covers, with no board:
 The real board, DTR/RTS and the browser's own port dialog still need a manual run of `phase1-checks.ipynb`.
 The page loads Pyodide from the jsDelivr CDN and packages from PyPI; the browsers use the proxy in
 `HTTPS_PROXY` if it is set. With a proxy, Firefox runs without JupyterLite's service worker.
+
+## Run the checks on PyScript (main thread)
+
+Step 9: the same Python code on the main thread, with PyScript 0.7.31 (Pyodide 314.0.2) from the jsDelivr CDN.
+From the repository root:
+
+```sh
+uv run python prototype/browser/run_pyscript.py                       # build, then Chromium and Firefox
+uv run python prototype/browser/run_pyscript.py chromium --no-build
+```
+
+It serves `prototype/` on `localhost` and opens two pages: `pyscript/index.html` runs `main.py`
+asynchronously (PyScript's default) and `pyscript/sync.html` with `async="false"`.
+The page activates the prototype with a PyScript hook (`pyscript/hooks.js`), not with a line in `main.py`.
+After the checks, the runner clicks buttons that call the checks from event handlers
+(`py-click` and `@when`, each with a plain function and an `async def`).
+Some steps check that `run_sync` fails where it is expected to; they pass when it fails as expected.
+To try it by hand, serve `prototype/` (e.g. `python -m http.server -d prototype`) and open `/pyscript/index.html`
+in Chrome or Edge; without the runner's fake port, the checks need the board.

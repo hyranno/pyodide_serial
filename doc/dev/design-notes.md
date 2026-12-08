@@ -53,6 +53,29 @@ pyvisa-py 0.8.1, pyserial 3.5.
 - pyserial may be installed after the kernel starts (`%pip install`), so activation at start installs
   a `sys.meta_path` finder that patches pyserial when it is imported.
 
+## PyScript (main thread)
+
+`prototype/browser/run_pyscript.py` runs the phase 1 checks with PyScript 0.7.31 (Pyodide 314.0.2) on the
+main thread, in headless Chromium 159 and Firefox 159, with the mock port (2026-12-08).
+
+- `run_sync` needs Python to be entered through a promising (JSPI) call. PyScript runs a `<script type="py">`
+  with `runPythonAsync` (promising) by default, so `run_sync`, pyvisa-py and the 16 KiB responses work at the
+  top level as in the kernel worker. With `async="false"` it uses `runPython`, and `run_sync` raises
+  `RuntimeError: Cannot stack switch because the Python entrypoint was a synchronous function`.
+- Event handlers (`py-click`, `pyscript.when`) are called as plain functions: `run_sync` raises the same error
+  in a `def` handler, but works in an `async def` handler (it runs as an asyncio task, whose steps are promising).
+  The package must say so in its error message ("make the handler `async def`").
+- While Python waits in `run_sync` on the main thread, the page stays responsive (JSPI suspends the
+  WebAssembly stack and returns to the event loop): a button added to the DOM by the waiting call can be
+  clicked, and its `onclick` can call `requestPort()` directly, with no channel to a worker.
+  The prototype adds the button to `#webserial-proto-output`, or to `document.body`.
+- A site can activate the package without a line in the user's script: a JS module imports `hooks` from
+  PyScript's `core.js` and adds the activation code to `hooks.main.codeBeforeRun` and `codeBeforeRunAsync`.
+- A `config` attribute on a `<script type="py">` added to the DOM by a script is ignored: the config must be
+  on a script in the page's HTML.
+- Packages in the config's `packages` (pyvisa, pyvisa-py, pyserial and a wheel by relative URL) install with
+  micropip; PyScript warns that it does not know whether Pyodide 314.0.2 supports them, which is harmless.
+
 ## Pyodide in Node.js
 
 - Node.js 26 runs Pyodide with JSPI; `run_sync` works in `runPythonAsync`.

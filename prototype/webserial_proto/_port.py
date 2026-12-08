@@ -94,15 +94,12 @@ def choose_port(timeout=120):
     return _permitted_ports()[index]
 
 
-def choose_index(timeout=120):
-    """Like choose_port(), but return the index of the port among the permitted ports."""
+def _ask_page(request_id, timeout):
+    """Kernel worker (JupyterLite): show a button in the cell output, get the answer by channel."""
     import html
 
     from IPython.display import HTML, display
 
-    global _counter
-    _counter += 1
-    request_id = f"webserial-proto-{_counter}-{time.time_ns()}"
     # Listen before showing the button, so that no answer is missed.
     answer = run_js(_WAIT_JS)(request_id, timeout * 1000)
     display(
@@ -111,7 +108,59 @@ def choose_index(timeout=120):
             "Choose a serial port</button> <span></span>"
         )
     )
-    result = run_sync(answer).to_py()
+    return run_sync(answer).to_py()
+
+
+# Main thread (PyScript): the button calls requestPort() in the same thread; no channel needed.
+_MAIN_THREAD_JS = """
+(id, timeoutMs, parent) => new Promise((resolve) => {
+  const button = document.createElement("button");
+  const status = document.createElement("span");
+  button.dataset.id = id;
+  button.textContent = "Choose a serial port";
+  const timer = setTimeout(() => {
+    button.disabled = true;
+    status.textContent = "no port was chosen in time";
+    resolve({ error: "no port was chosen in time" });
+  }, timeoutMs);
+  button.onclick = async () => {
+    button.disabled = true;
+    clearTimeout(timer);
+    try {
+      const port = await navigator.serial.requestPort();
+      const ports = await navigator.serial.getPorts();
+      const info = port.getInfo();
+      status.textContent = "Chosen: " + JSON.stringify(info);
+      resolve({ id, index: ports.indexOf(port), count: ports.length, info });
+    } catch (e) {
+      status.textContent = e.name + ": " + e.message;
+      resolve({ id, error: e.name + ": " + e.message });
+    }
+  };
+  const p = document.createElement("p");
+  p.append(button, " ", status);
+  parent.append(p);
+})
+"""
+
+#: Id of the element that gets the button in the main thread (PyScript); document.body if missing
+BUTTON_PARENT_ID = "webserial-proto-output"
+
+
+def _in_main_thread():
+    return getattr(js.globalThis, "document", None) is not None
+
+
+def choose_index(timeout=120):
+    """Like choose_port(), but return the index of the port among the permitted ports."""
+    global _counter
+    _counter += 1
+    request_id = f"webserial-proto-{_counter}-{time.time_ns()}"
+    if _in_main_thread():
+        parent = js.document.getElementById(BUTTON_PARENT_ID) or js.document.body
+        result = run_sync(run_js(_MAIN_THREAD_JS)(request_id, timeout * 1000, parent)).to_py()
+    else:
+        result = _ask_page(request_id, timeout)
     print("webserial_proto: answer from the page:", result)
     if "error" in result:
         raise SerialException(f"no serial port was chosen: {result['error']}")
