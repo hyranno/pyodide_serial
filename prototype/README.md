@@ -68,7 +68,7 @@ uv run python prototype/browser/run.py chromium --no-build   # one browser, with
 
 It builds the wheel and the site, serves the site on `localhost` in the same process
 (so it also works in the Claude Code sandbox), opens `browser-checks.ipynb`, runs its cells one at a
-time and clicks the button of step 3. `--run-all` uses Run All instead, which breaks step 3
+time and clicks the button of step 3. `--run-all` uses Run All instead, which breaks step 3 in the headless browser only
 (see "Headless browsers" in the design notes). It prints the outputs of the notebook and a summary per browser,
 and exits with 1 if a check fails in Chromium. Firefox's results are only recorded.
 

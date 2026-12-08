@@ -148,8 +148,8 @@ def run_browser(playwright, name, base_url, timeout, run_all=False):
         page.wait_for_function(KERNEL_IDLE_JS, timeout=180_000)
         deadline = time.monotonic() + timeout
         if run_all:
-            # Known problem: with Run All, the page's answer to the button of step 3 reaches the
-            # kernel worker only after the cell ends (headless Chromium 159). See design-notes.md.
+            # With Run All, the page's answer to the button of step 3 reaches the kernel worker
+            # only after the cell ends in headless Chromium 159 (not in a desktop Chrome).
             log(f"[{name}] running all cells")
             page.evaluate("window.jupyterapp.commands.execute('notebook:run-all-cells')")
             cells = None

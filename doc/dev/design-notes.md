@@ -69,12 +69,14 @@ on Linux, with the mock port (2026-12-08).
   a check in a released Firefox.
 - A mock that schedules one `setTimeout` per chunk reorders bytes now and then (often in Firefox, at 1 Mbps):
   timers with close deadlines do not always fire in order. The mock port sends from one queue with one timer.
-- **Open problem**: with Run All (`notebook:run-all-cells`), the page's answer to the button of step 3 reaches
-  the kernel worker only after the cell ends, so `open_resource("ASRLwebserial::INSTR")` times out.
+- In headless Chromium only: with Run All (`notebook:run-all-cells`), the page's answer to the button of
+  step 3 reaches the kernel worker only after the cell ends, so `open_resource("ASRLwebserial::INSTR")` times out.
   A `BroadcastChannel` listener made earlier in the worker gets the message, but only when the cell has ended,
   while `setTimeout` still fires during `run_sync`. Running the same cells one at a time (as Shift+Enter),
   or through `kernel.requestExecute()` from the page (one request or several queued), works.
-  The runner runs cells one at a time; `--run-all` reproduces the problem. Not yet checked in a desktop Chrome.
+  The runner runs cells one at a time; `--run-all` reproduces the problem. In a desktop Chrome 158 on Windows,
+  Run All of `phase1-checks.ipynb` works (2026-12-08), so this is taken as a quirk of the headless browser
+  or of Playwright, not a problem for users.
 - The kernel ignores cells sent before it is ready, without an error: wait until the kernel's status is
   `idle` before running cells.
 - Behind an authenticating proxy, Playwright's Firefox fails the fetches of JupyterLite's service worker
