@@ -44,8 +44,95 @@ def _permitted_ports():
     return list(run_sync(_serial_api().getPorts()))
 
 
+CHANNEL = "webserial_proto"
+
+_WAIT_JS = """
+(id, timeoutMs) => new Promise((resolve) => {
+  const channel = new BroadcastChannel("webserial_proto");
+  const timer = setTimeout(() => {
+    channel.close();
+    resolve({ error: "no port was chosen in time" });
+  }, timeoutMs);
+  channel.onmessage = (event) => {
+    if (event.data && event.data.id === id) {
+      clearTimeout(timer);
+      channel.close();
+      resolve(event.data);
+    }
+  };
+})
+"""
+
+# Runs in the page (main thread) on click: requestPort() needs a user gesture and a Window.
+_CLICK_JS = """
+(async (button) => {
+  const id = button.dataset.id;
+  const status = button.nextElementSibling;
+  const channel = new BroadcastChannel('webserial_proto');
+  button.disabled = true;
+  try {
+    const port = await navigator.serial.requestPort();
+    const ports = await navigator.serial.getPorts();
+    const info = port.getInfo();
+    status.textContent = 'Chosen: ' + JSON.stringify(info);
+    channel.postMessage({ id, index: ports.indexOf(port), count: ports.length, info });
+  } catch (e) {
+    status.textContent = e.name + ': ' + e.message;
+    channel.postMessage({ id, error: e.name + ': ' + e.message });
+  } finally {
+    channel.close();
+  }
+})(this)
+"""
+
+_counter = 0
+
+
+def choose_port(timeout=120):
+    """Show a button in the cell output; return the port the user chooses with it."""
+    return _permitted_ports()[choose_index(timeout)]
+
+
+def choose_index(timeout=120):
+    """Like choose_port(), but return the index of the port among the permitted ports."""
+    import html
+
+    from IPython.display import HTML, display
+
+    global _counter
+    _counter += 1
+    request_id = f"webserial-proto-{_counter}-{time.time_ns()}"
+    # Listen before showing the button, so that no answer is missed.
+    answer = run_js(_WAIT_JS)(request_id, timeout * 1000)
+    display(
+        HTML(
+            f'<button data-id="{request_id}" onclick="{html.escape(_CLICK_JS)}">'
+            "Choose a serial port</button> <span></span>"
+        )
+    )
+    result = run_sync(answer).to_py()
+    print("webserial_proto: answer from the page:", result)
+    if "error" in result:
+        raise SerialException(f"no serial port was chosen: {result['error']}")
+    ports = _permitted_ports()
+    index = result["index"]
+    if len(ports) != result["count"] or not 0 <= index < len(ports):
+        raise SerialException(
+            f"the chosen port was not found in the kernel: index {index}, "
+            f"{result['count']} permitted in the page, {len(ports)} in the kernel"
+        )
+    port = ports[index]
+    info = port.getInfo().to_py()
+    print(
+        f"webserial_proto: port {index} in the kernel:", info, "same info:", info == result["info"]
+    )
+    return index
+
+
 def _resolve(name):
     """Return the Web Serial port for a port name."""
+    if name == PREFIX:
+        return choose_port()
     ports = _permitted_ports()
     if name.startswith(PREFIX) and name[len(PREFIX) :].isdigit():
         index = int(name[len(PREFIX) :])
@@ -54,10 +141,8 @@ def _resolve(name):
         return ports[index]
     if len(ports) == 1:
         return ports[0]
-    # Phase 1 step 3 decides how to ask the user to choose a port here.
-    raise SerialException(
-        f"{name}: {len(ports)} permitted ports; choose one with a name such as {PREFIX}0"
-    )
+    # A name written for a PC (COM3, /dev/ttyUSB0): the browser cannot tell which port it is.
+    return choose_port()
 
 
 class WebSerial(SerialBase):

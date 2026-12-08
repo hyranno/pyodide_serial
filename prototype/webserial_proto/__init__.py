@@ -70,3 +70,11 @@ def activate():
         install()
     elif _finder not in sys.meta_path:
         sys.meta_path.insert(0, _finder)
+
+
+def select_port(timeout=120):
+    """Two-step alternative: choose a port in its own cell; it becomes webserial<N>."""
+    from . import _port
+
+    index = _port.choose_index(timeout)
+    print(f"Open it with ASRL{_port.PREFIX}{index}::INSTR")

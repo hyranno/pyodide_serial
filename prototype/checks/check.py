@@ -14,8 +14,8 @@ def pattern(n):
 
 
 def check_names(rm):
+    # ASRLwebserial::INSTR always shows a button to choose a port (step 3 cells of the notebook).
     for name in [
-        "ASRLwebserial::INSTR",
         "ASRLwebserial0::INSTR",
         "ASRLCOM3::INSTR",
         "ASRL/dev/ttyUSB0::INSTR",
