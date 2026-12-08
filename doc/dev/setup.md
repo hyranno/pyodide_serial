@@ -7,11 +7,14 @@ Open the repository in the devcontainer (`.devcontainer/`). It provides:
 - Python 3 and [uv](https://docs.astral.sh/uv/)
 - Node.js 26 (LTS), to run Pyodide with JSPI in integration tests
 - `arduino-cli` with the ESP32 core (`esp32:esp32`), for the firmware of the development board
+- Playwright's headless Chromium and Firefox with their system libraries, for checks in a browser without a person
 
 After the container is created, `postCreateCommand` runs:
 
 - `git config core.hooksPath .githooks`, which enables the pre-commit hook
 - `uv sync`, which creates `.venv/` with the development dependencies
+- `uv run playwright install --with-deps chromium-headless-shell firefox`, which installs the browsers
+  to `~/.cache/ms-playwright/` and their system libraries with apt
 
 Check the tools:
 
@@ -79,4 +82,6 @@ so a server started there cannot be reached from the browser. Start `jupyter lit
 ## Phase 1 prototype
 
 `prototype/` holds throwaway code to check feasibility, with its own JupyterLite site (port 8124).
-See [prototype/README.md](../../prototype/README.md). Technical findings are in [design-notes.md](design-notes.md).
+See [prototype/README.md](../../prototype/README.md).
+`uv run python prototype/browser/run.py` runs its checks in headless Chromium and Firefox with a mock port;
+the server and the browsers run in the same command, so it also works in the Claude Code sandbox. Technical findings are in [design-notes.md](design-notes.md).

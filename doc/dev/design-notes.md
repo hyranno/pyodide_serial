@@ -57,3 +57,28 @@ pyvisa-py 0.8.1, pyserial 3.5.
 
 - Node.js 26 runs Pyodide with JSPI; `run_sync` works in `runPythonAsync`.
 - Node.js's `fetch` ignores `HTTPS_PROXY` unless `NODE_USE_ENV_PROXY=1` is set.
+
+## Headless browsers (Playwright)
+
+`prototype/browser/run.py` runs the phase 1 checks in Playwright's headless Chromium 159 and Firefox 159
+on Linux, with the mock port (2026-12-08).
+
+- Both pass steps 1-6 and 8. Firefox 159 has JSPI (`can_run_sync()` is true) and `navigator.serial`
+  in the kernel worker; its page-side `requestPort()` (a real dialog) is not checked, since the runner
+  puts a fake `navigator.serial` in the page. Playwright's Firefox is a patched build, so this needs
+  a check in a released Firefox.
+- A mock that schedules one `setTimeout` per chunk reorders bytes now and then (often in Firefox, at 1 Mbps):
+  timers with close deadlines do not always fire in order. The mock port sends from one queue with one timer.
+- **Open problem**: with Run All (`notebook:run-all-cells`), the page's answer to the button of step 3 reaches
+  the kernel worker only after the cell ends, so `open_resource("ASRLwebserial::INSTR")` times out.
+  A `BroadcastChannel` listener made earlier in the worker gets the message, but only when the cell has ended,
+  while `setTimeout` still fires during `run_sync`. Running the same cells one at a time (as Shift+Enter),
+  or through `kernel.requestExecute()` from the page (one request or several queued), works.
+  The runner runs cells one at a time; `--run-all` reproduces the problem. Not yet checked in a desktop Chrome.
+- The kernel ignores cells sent before it is ready, without an error: wait until the kernel's status is
+  `idle` before running cells.
+- Behind an authenticating proxy, Playwright's Firefox fails the fetches of JupyterLite's service worker
+  (Pyodide from the CDN). The runner blocks the service worker in Firefox; the kernel then cannot read the
+  site's files from `/drive`, so `browser-checks.ipynb` fetches its modules over HTTP.
+- Importing `webserial_proto._port` before `serial` fails with a circular import (the import of `serial`
+  runs the finder, which imports `_port` again). Phase 2 should not patch from inside the module being imported.

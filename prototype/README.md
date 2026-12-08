@@ -14,7 +14,9 @@ Technical findings are kept in [doc/dev/design-notes.md](../doc/dev/design-notes
 | `checks/check.py` | Checks through `pyvisa.ResourceManager("@py")`: resource names, `*IDN?`, 16 KiB responses |
 | `checks/mock_port.mjs` | A mock Web Serial port with an SCPI stub, standing in for the development board |
 | `node/` | Runs the checks on Pyodide in Node.js with the mock port |
-| `site/` | A JupyterLite site that loads the prototype's wheel at kernel start, with `phase1-checks.ipynb` |
+| `browser/run.py` | Runs the checks in headless Chromium and Firefox (Playwright) with the mock port |
+| `checks/browser_checks.py` | The steps that `browser/run.py` runs through `site/content/browser-checks.ipynb` |
+| `site/` | A JupyterLite site that loads the prototype's wheel at kernel start, with `phase1-checks.ipynb` (manual) and `browser-checks.ipynb` (for `browser/run.py`) |
 
 ## Build the wheel
 
@@ -53,3 +55,33 @@ uv run --project ../.. jupyter lite serve      # http://localhost:8124/
 Open `phase1-checks.ipynb` in Chrome or Edge and run all cells.
 The site loads the wheel from `/pypi/`, so it must be served at the root of the origin.
 As with the main site, start the server in a normal terminal, not in the Claude Code sandbox.
+
+## Run the checks in headless browsers
+
+`browser/run.py` runs the checks without a person, with Playwright's headless Chromium and Firefox
+(installed by the devcontainer's `postCreateCommand`). From the repository root:
+
+```sh
+uv run python prototype/browser/run.py                       # build, then Chromium and Firefox
+uv run python prototype/browser/run.py chromium --no-build   # one browser, without building
+```
+
+It builds the wheel and the site, serves the site on `localhost` in the same process
+(so it also works in the Claude Code sandbox), opens `browser-checks.ipynb`, runs its cells one at a
+time and clicks the button of step 3. `--run-all` uses Run All instead, which breaks step 3
+(see "Headless browsers" in the design notes). It prints the outputs of the notebook and a summary per browser,
+and exits with 1 if a check fails in Chromium. Firefox's results are only recorded.
+
+What it covers, with no board:
+
+| Step | How |
+|---|---|
+| 1 `run_sync` | as in `phase1-checks.ipynb` |
+| 2 `getPorts()` in the kernel worker | the browser's own `navigator.serial` (no permitted port) |
+| 3 choosing a port with the button | the page gets a fake `navigator.serial` whose `requestPort()` resolves at once; checks the wiring from the button to the kernel (`BroadcastChannel`) |
+| 4-6 | the mock port in the kernel worker, through `pyvisa.ResourceManager("@py")` |
+| 8 activation at kernel start | as in `phase1-checks.ipynb` |
+
+The real board, DTR/RTS and the browser's own port dialog still need a manual run of `phase1-checks.ipynb`.
+The page loads Pyodide from the jsDelivr CDN and packages from PyPI; the browsers use the proxy in
+`HTTPS_PROXY` if it is set. With a proxy, Firefox runs without JupyterLite's service worker.
