@@ -90,7 +90,8 @@ _counter = 0
 
 def choose_port(timeout=120):
     """Show a button in the cell output; return the port the user chooses with it."""
-    return _permitted_ports()[choose_index(timeout)]
+    index = choose_index(timeout)  # before getPorts(): the chosen port may be new
+    return _permitted_ports()[index]
 
 
 def choose_index(timeout=120):
