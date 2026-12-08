@@ -20,8 +20,10 @@ import functools
 import http.server
 import os
 import re
+import shutil
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 import urllib.parse
@@ -124,7 +126,10 @@ def log(*args):
 
 def run_browser(playwright, name, base_url, timeout, run_all=False):
     log(f"[{name}] launching")
-    browser = getattr(playwright, name).launch(proxy=proxy_settings())
+    # Firefox writes under $HOME, which may be read-only (e.g. in the Claude Code sandbox).
+    home = tempfile.mkdtemp(prefix="run-browser-home-")
+    env = {**os.environ, "HOME": home} if name == "firefox" else None
+    browser = getattr(playwright, name).launch(proxy=proxy_settings(), env=env)
     version = browser.version
     # Playwright's Firefox fails the service worker's fetches through an authenticating proxy
     # (Pyodide from the CDN). Without the service worker, the kernel reads files another way.
@@ -181,6 +186,7 @@ def run_browser(playwright, name, base_url, timeout, run_all=False):
         outputs = page.evaluate(OUTPUTS_JS)
     finally:
         browser.close()
+        shutil.rmtree(home, ignore_errors=True)
     return version, outputs, errors, clicks
 
 
