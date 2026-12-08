@@ -24,6 +24,7 @@ dev = [
     "ruff",
     "jupyterlite-core",
     "jupyterlite-pyodide-kernel",
+    "jupyter-server>=2.21.1",
 ]
 
 [tool.hatch.version]
@@ -37,7 +38,7 @@ testpaths = ["tests"]
 
 [tool.ruff]
 line-length = 100
-extend-exclude = ["site/_output"]
+extend-exclude = [".claude", "site/_output"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "UP", "B"]

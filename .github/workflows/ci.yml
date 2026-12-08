@@ -14,7 +14,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
-      - run: uv sync
+      - run: uv sync --locked
       # Same checks as .githooks/pre-commit
       - run: uv run ruff check
       - run: uv run ruff format --check

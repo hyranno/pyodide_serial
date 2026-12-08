@@ -48,6 +48,12 @@ uv run jupyter lite build
 ```
 
 The output goes to `site/_output/` (not committed).
+The kernel (`jupyterlite-pyodide-kernel`) loads Pyodide from the jsDelivr CDN at run time,
+so the browser needs Internet access. Its version is in the built files:
+
+```sh
+grep -rhoE 'cdn\.jsdelivr\.net/pyodide/v[0-9.a-z]+' _output | sort -u
+```
 
 Serve it:
 

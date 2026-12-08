@@ -10,6 +10,7 @@ RUN \
     curl \
     libssl-dev \
     pkg-config \
+    libatomic1 \
     python3 \
     python3-venv \
     xz-utils \
