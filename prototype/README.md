@@ -43,9 +43,12 @@ In the Claude Code sandbox, set `NODE_USE_ENV_PROXY=1` so that Node.js uses the 
 
 ```sh
 cd prototype/site
-uv run jupyter lite build
-uv run jupyter lite serve      # http://localhost:8124/
+uv run --project ../.. jupyter lite build
+uv run --project ../.. jupyter lite serve      # http://localhost:8124/
 ```
+
+`--project ../..` runs JupyterLite from the repository's environment: without it, uv finds
+`prototype/pyproject.toml` (the prototype's wheel) and creates `prototype/.venv` without JupyterLite.
 
 Open `phase1-checks.ipynb` in Chrome or Edge and run all cells.
 The site loads the wheel from `/pypi/`, so it must be served at the root of the origin.
