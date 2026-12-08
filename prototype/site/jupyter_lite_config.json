@@ -1,0 +1,10 @@
+{
+  "LiteBuildConfig": {
+    "contents": ["content", "../checks"],
+    "output_dir": "_output",
+    "port": 8124
+  },
+  "PipliteAddon": {
+    "piplite_urls": ["../dist/webserial_proto-0.0.0-py3-none-any.whl"]
+  }
+}

@@ -9,3 +9,5 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - Repository setup: devcontainer (uv, Node.js 26, arduino-cli with the ESP32 core),
   package skeleton, pre-commit hook and CI (ruff, pytest), and a JupyterLite site for manual tests.
+- Phase 1 prototype (`prototype/`): Web Serial port for pyvisa-py, checked on Pyodide in Node.js
+  with a mock port, and a JupyterLite site that loads it at kernel start. Findings in `doc/dev/design-notes.md`.
