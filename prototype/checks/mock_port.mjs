@@ -31,19 +31,29 @@ export class MockSerialPort {
     let controller;
     let sendTime = 0;
     this.readable = new ReadableStream({ start: (c) => (controller = c) });
+    // One queue and one timer at a time: separate timers per chunk may fire out of order
+    // (seen in Firefox, and now and then in Chromium), which reorders the bytes.
+    const queue = [];
+    let timer = null;
+    const pump = () => {
+      timer = null;
+      const now = performance.now();
+      while (queue.length && queue[0].due <= now) {
+        try {
+          controller.enqueue(queue.shift().part);
+        } catch (e) {
+          queue.length = 0; // stream closed
+        }
+      }
+      if (queue.length) timer = setTimeout(pump, queue[0].due - now);
+    };
     const send = (bytes) => {
       for (let i = 0; i < bytes.length; i += this.chunk) {
         const part = bytes.slice(i, i + this.chunk);
-        const now = performance.now();
-        sendTime = Math.max(sendTime, now) + part.length / bytesPerMs;
-        setTimeout(() => {
-          try {
-            controller.enqueue(part);
-          } catch (e) {
-            // stream closed
-          }
-        }, sendTime - now);
+        sendTime = Math.max(sendTime, performance.now()) + part.length / bytesPerMs;
+        queue.push({ part, due: sendTime });
       }
+      if (timer === null) pump();
     };
     const enc = new TextEncoder();
     let line = "";
