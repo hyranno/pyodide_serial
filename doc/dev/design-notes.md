@@ -1,7 +1,8 @@
 # Design notes
 
-How the package is built, and the technical facts that constrain it. Most facts were found with the prototype
-(`prototype/`) while checking feasibility.
+How the package is built, and the technical facts that constrain it. Most facts were found with a prototype while
+checking feasibility. It is no longer in the tree: see `prototype/` at commit `1f5ec12`, for example to measure again
+what the browser and the driver do with DTR/RTS by themselves.
 Versions: Pyodide 314.0.6, jupyterlite-pyodide-kernel 0.8.7, IPython 9.12, pyvisa 1.16.2,
 pyvisa-py 0.8.1, pyserial 3.5.
 
@@ -104,13 +105,17 @@ driver and with Windows' CDC driver (`usbser.sys`), and the ESP32-S3's own USB w
 
 ## Throughput with the board
 
-Same setup, 16 KiB responses through pyvisa-py, no byte lost in any run:
+Same setup, 16 KiB responses through pyvisa-py with the prototype, no byte lost in any run:
 
 | Port | Driver | Responses | Rate |
 |---|---|---|---|
 | CH343P, 115200 bps | WCH / `usbser.sys` | 10 | 11.5 / 11.4 kB/s |
 | CH343P, 1 Mbps | WCH / `usbser.sys` | 100 | 98-99 / 95 kB/s |
 | The chip's own USB | `usbser.sys` | 100 | 383-452 kB/s |
+
+The package itself passed all of `board-checks.ipynb` (2026-12-12), with the same numbers of responses at 1 Mbps and
+on the chip's own USB: 11.4, 89 and 426 kB/s. `flush()` of 5000 bytes at 115200 bps returned after 0.43 s, the time
+that they take on the wire.
 
 ## Loading the package at kernel start
 
@@ -138,8 +143,8 @@ Same setup, 16 KiB responses through pyvisa-py, no byte lost in any run:
 
 ## PyScript (main thread)
 
-`prototype/browser/run_pyscript.py` runs the phase 1 checks with PyScript 0.7.31 (Pyodide 314.0.2) on the
-main thread, in headless Chromium 159 and Firefox 159, with the mock port (2026-12-08).
+Found with the prototype, with PyScript 0.7.31 (Pyodide 314.0.2) on the main thread, in headless
+Chromium 159 and Firefox 159, with the mock port (2026-12-08).
 
 - `run_sync` needs Python to be entered through a promising (JSPI) call. PyScript runs a `<script type="py">`
   with `runPythonAsync` (promising) by default, so `run_sync`, pyvisa-py and the 16 KiB responses work at the
@@ -151,7 +156,7 @@ main thread, in headless Chromium 159 and Firefox 159, with the mock port (2026-
 - While Python waits in `run_sync` on the main thread, the page stays responsive (JSPI suspends the
   WebAssembly stack and returns to the event loop): a button added to the DOM by the waiting call can be
   clicked, and its `onclick` can call `requestPort()` directly, with no channel to a worker.
-  The prototype adds the button to `#webserial-proto-output`, or to `document.body`.
+  The package adds the button to `#pyodide-serial`, or to `document.body`.
 - A site can activate the package without a line in the user's script: a JS module imports `hooks` from
   PyScript's `core.js` and adds the activation code to `hooks.main.codeBeforeRun` and `codeBeforeRunAsync`.
 - A `config` attribute on a `<script type="py">` added to the DOM by a script is ignored: the config must be
@@ -166,14 +171,14 @@ main thread, in headless Chromium 159 and Firefox 159, with the mock port (2026-
 
 ## Headless browsers (Playwright)
 
-`prototype/browser/run.py` runs the phase 1 checks in Playwright's headless Chromium 159 and Firefox 159
-on Linux, with the mock port (2026-12-08).
+Found with the prototype in Playwright's headless Chromium 159 and Firefox 159 on Linux, with the mock port
+(2026-12-08). `tests/browser/run.py` works around the same problems.
 
-- Both pass steps 1-6 and 8. Firefox 159 has JSPI (`can_run_sync()` is true) and `navigator.serial`
+- Both pass the checks. Firefox 159 has JSPI (`can_run_sync()` is true) and `navigator.serial`
   in the kernel worker; its page-side `requestPort()` (a real dialog) is not checked, since the runner
   puts a fake `navigator.serial` in the page.
-- A released Firefox 162 (Linux, headless, driven over WebDriver BiDi as `moz-firefox`) passes the same steps,
-  and steps 1-6 and 9 on PyScript (2026-12-08). It has `WebAssembly.Suspending` and `navigator.serial` in the
+- A released Firefox 162 (Linux, headless, driven over WebDriver BiDi as `moz-firefox`) passes the same checks,
+  also on PyScript (2026-12-08). It has `WebAssembly.Suspending` and `navigator.serial` in the
   page and in workers, with the prefs `dom.webserial.enabled` and `dom.webserial.gated` true and
   `javascript.options.wasm_js_promise_integration` true.
 - Firefox's Web Serial is gated by a site permission add-on, as Web MIDI is: by Mozilla's announcement, the first
@@ -186,15 +191,14 @@ on Linux, with the mock port (2026-12-08).
 - A mock that schedules one `setTimeout` per chunk reorders bytes now and then (often in Firefox, at 1 Mbps):
   timers with close deadlines do not always fire in order. The mock port sends from one queue with one timer.
 - In headless Chromium only: with Run All (`notebook:run-all-cells`), the page's answer to the button of
-  step 3 reaches the kernel worker only after the cell ends, so `open_resource("ASRLwebserial::INSTR")` times out.
+  choosing a port reaches the kernel worker only after the cell ends, so `open_resource("ASRLwebserial::INSTR")` times out.
   A `BroadcastChannel` listener made earlier in the worker gets the message, but only when the cell has ended,
   while `setTimeout` still fires during `run_sync`. Running the same cells one at a time (as Shift+Enter),
   or through `kernel.requestExecute()` from the page (one request or several queued), works.
-  The runner runs cells one at a time; `--run-all` reproduces the problem. In a desktop Chrome 158 on Windows,
-  Run All of `phase1-checks.ipynb` works (2026-12-08), so this is taken as a quirk of the headless browser
-  or of Playwright, not a problem for users.
+  The runner avoids Run All. In a desktop Chrome 158 on Windows, Run All works (2026-12-08), so this is taken as
+  a quirk of the headless browser or of Playwright, not a problem for users.
 - The kernel ignores cells sent before it is ready, without an error: wait until the kernel's status is
   `idle` before running cells.
 - Behind an authenticating proxy, Playwright's Firefox fails the fetches of JupyterLite's service worker
   (Pyodide from the CDN). The runner blocks the service worker in Firefox; the kernel then cannot read the
-  site's files from `/drive`, so `browser-checks.ipynb` fetches its modules over HTTP.
+  site's files from `/drive`, so the test notebook fetches its modules over HTTP.
