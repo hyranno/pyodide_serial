@@ -31,7 +31,7 @@ The USB port reports DTR, RTS and the line coding that the host sends.
 The commands are listed at the top of `firmware/scpi_stub/stub.cpp`. In short:
 
 - `*IDN?` → `PYODIDE_SERIAL,SCPI-STUB,UART0,0.1` or `...,USB,0.1`, depending on the port
-- `FETC:ARR? <n>` → `n` bytes of the same pattern as the mock port (`prototype/checks/mock_port.mjs`), then `\n`
+- `FETC:ARR? <n>` → `n` bytes of the same pattern as the mock port (`tests/node/mock_port.mjs`), then `\n`
 - `SYST:BAUD <n>` → the UART switches to `n` bps after this line (UART0 starts at 115200 bps after every reset)
 - `SYST:BOOT?` → boot count, reset reason and uptime: tells whether opening or closing a port reset the chip
 - `DIAG:LINE?`, `DIAG:LOG?` → DTR/RTS and line coding seen on the USB port, GPIO0 changes
@@ -65,5 +65,3 @@ Its product name is "SCPI stub", but Windows' Device Manager lists it as "USB Se
 ## Run the checks
 
 See "With the development board" in [testing.md](testing.md).
-The prototype's site has its own `board-checks.ipynb`, which also measures what the browser and driver do with DTR/RTS
-by themselves (see "Run the checks with the board" in [prototype/README.md](../../prototype/README.md)).

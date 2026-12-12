@@ -82,13 +82,6 @@ The warning `install jupyterlab_server to load translations` is harmless: only t
 The Claude Code bash sandbox gives each command its own network,
 so a server started there cannot be reached from the browser. Start `jupyter lite serve` in a normal terminal.
 
-## Phase 1 prototype
-
-`prototype/` holds throwaway code to check feasibility, with its own JupyterLite site (port 8124).
-See [prototype/README.md](../../prototype/README.md).
-`uv run python prototype/browser/run.py` runs its checks in headless Chromium and Firefox with a mock port;
-the server and the browsers run in the same command, so it also works in the Claude Code sandbox. Technical findings are in [design-notes.md](design-notes.md).
-
 ## Development board
 
 The board for checks with real hardware, its SCPI stub and how to write it: [dev-board.md](dev-board.md).
