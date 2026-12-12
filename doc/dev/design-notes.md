@@ -28,10 +28,12 @@ pyvisa-py 0.8.1, pyserial 3.5.
 - `SerialPort.close()` discards data that is not sent yet, so the transport drains the port first. The only way to
   wait for the transmit buffer is to close the writable stream, and to discard it, to abort the stream;
   the port then has a new stream. In the same way, cancelling the readable stream discards the receive buffers.
+  `cancel()` ends a pending `read()` at once, but the new stream is there only when `cancel()` resolves: until then
+  `port.readable` is still the old one (found with the board; the read loop took it for a closed port).
 - After an error that is not fatal (framing, parity, break, overrun), the port has a new readable stream: the read
   loop goes on with it, as a wrong baud rate or a reset of the board causes such errors.
-- JavaScript does not run while Python is busy (it does during `time.sleep()`, which uses JSPI too), so before `in_waiting` or a read with `timeout=0` answers
-  "nothing", it must return to the event loop once.
+- JavaScript does not run while Python is busy (it does during `time.sleep()`, which uses JSPI too), so before
+  `in_waiting` or a read with `timeout=0` answers "nothing", it must return to the event loop once.
 - An unused `Serial` is closed by garbage collection, where `run_sync` may not be available: the close is then
   started without waiting for it.
 - Ports are named after their USB IDs (`webserial-1a86-55d3`, then `-2` for another one of the same kind), since the

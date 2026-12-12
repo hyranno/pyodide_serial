@@ -34,6 +34,7 @@
       this.size = 0;
       this.waiters = new Set();
       this.reader = null;
+      this.cancelling = null;
       this.closing = false;
       this.closed = false;
       this.error = null; // why the port closed by itself
@@ -55,7 +56,12 @@
         try {
           for (;;) {
             const { value, done } = await this.reader.read();
-            if (done) break;
+            if (done) {
+              // cancel() ends read() at once, but the port has its new stream only when the system
+              // has discarded its buffer, which is when cancel() resolves.
+              await ignoreErrors(this.cancelling);
+              break;
+            }
             this.chunks.push(value);
             this.size += value.length;
             this.notify();
@@ -67,6 +73,7 @@
           this.reader.releaseLock();
         }
       }
+      this.error ??= "the browser ended the stream";
       this.closed = true;
       this.notify();
     }
@@ -108,7 +115,9 @@
     }
 
     async cancelReader() {
-      if (this.reader) await this.reader.cancel();
+      if (!this.reader) return;
+      this.cancelling = this.reader.cancel();
+      await this.cancelling;
     }
 
     // Also drops what the browser and the system hold: cancel() discards their buffers,

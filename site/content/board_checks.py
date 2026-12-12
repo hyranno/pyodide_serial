@@ -123,9 +123,11 @@ def reset_input_buffer_drops_everything():
 
 
 def bulk(vid, baudrate, repeat, size=16 * 1024):
-    if vid == UART_VID and baudrate != 115200:
-        with open_uart() as port:
-            port.write(f"SYST:BAUD {baudrate}\n".encode())
+    if vid == UART_VID:
+        set_uart_to_115200()  # a check that failed may have left another baud rate
+        if baudrate != 115200:
+            with open_uart() as port:
+                port.write(f"SYST:BAUD {baudrate}\n".encode())
         time.sleep(0.1)
     expected = pattern(size) + b"\n"
     bad = 0

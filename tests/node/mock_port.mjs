@@ -2,13 +2,16 @@
 //   *IDN?           -> "MOCK,WebSerialStub,0,1.0\n"
 //   FETC:ARR? <n>   -> n bytes of a fixed pattern, then "\n" (see pattern())
 // Responses are paced by the baud rate (10 bits per byte). As the specification says, the port gets
-// a new stream after the old one is cancelled, closed, aborted or has an error.
+// a new stream after the old one is cancelled, closed, aborted or has an error. After cancel(), reads end
+// at once, but the new stream comes only when the system has discarded its buffer.
 
 export function pattern(n) {
   const out = new Uint8Array(n);
   for (let i = 0; i < n; i++) out[i] = 0x41 + ((i * 7 + (i >> 8)) % 26);
   return out;
 }
+
+const systemCall = () => new Promise((resolve) => setTimeout(resolve, 5));
 
 export class MockSerialPort {
   constructor(usbVendorId, usbProductId) {
@@ -41,7 +44,9 @@ export class MockSerialPort {
       const input = { controller: null };
       input.stream = new ReadableStream({
         start: (controller) => (input.controller = controller),
-        cancel: () => {
+        cancel: async () => {
+          input.cancelled = true;
+          await systemCall();
           this.queue.length = 0;
           this.input = null;
         },
@@ -54,7 +59,8 @@ export class MockSerialPort {
   get writable() {
     if (!this.isOpen) return null;
     if (!this.output) {
-      const drop = () => {
+      const drop = async () => {
+        await systemCall();
         this.output = null;
       };
       this.output = new WritableStream({
@@ -113,7 +119,7 @@ export class MockSerialPort {
     while (this.isOpen && this.queue.length && this.queue[0].due <= now) {
       const { part } = this.queue.shift();
       void this.readable; // a port without a reader buffers
-      this.input.controller.enqueue(part);
+      if (!this.input.cancelled) this.input.controller.enqueue(part);
     }
     if (this.isOpen && this.queue.length) {
       this.timer = setTimeout(() => this.pump(), this.queue[0].due - now);
