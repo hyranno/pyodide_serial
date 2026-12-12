@@ -47,7 +47,7 @@ pyvisa-py 0.8.1, pyserial 3.5.
 ## DTR and RTS
 
 Measured with the [development board](dev-board.md) and Chrome 158 on Windows (2026-12-12), the CH343P with WCH's
-driver and the ESP32-S3's own USB with Windows' CDC driver (`usbser.sys`).
+driver and with Windows' CDC driver (`usbser.sys`), and the ESP32-S3's own USB with `usbser.sys`.
 
 - On the auto-program circuit of ESP32 boards, "DTR off, RTS on" resets the chip.
 - Opening a port turns both lines on in one request. Closing it turns off only DTR with `usbser.sys`:
@@ -58,15 +58,23 @@ driver and the ESP32-S3's own USB with Windows' CDC driver (`usbser.sys`).
   and turning both on again leaves "DTR on, RTS off".
 - Safe order, which avoids "DTR off, RTS on" with both behaviors: to turn both off, RTS then DTR;
   to turn both on, DTR, RTS, then DTR again. Turn both off this way before closing.
-  Checked with the mock board only; **to be confirmed with the board**, also with the CH343P on `usbser.sys`.
+  With the board: no reset with either driver, when opening, closing or changing both lines.
+- The browser's order is not usable with the CH343P on `usbser.sys`: every close and open reset the chip
+  (6 of 6); opening with both lines off held it in reset (no answer); turning both off and on again
+  started it in the download mode. Closing the port and opening it in the safe order brought it back.
 - With WCH's driver, none of open, close and `setSignals()` (both lines in one call) reset the chip,
   even in the browser's order.
 - A TinyUSB device such as the stub sends nothing while DTR is off.
 
 ## Throughput with the board
 
-Same setup, 16 KiB responses through pyvisa-py, no byte lost: UART at 115200 bps 11.5 kB/s (10 times),
-UART at 1 Mbps 97.8 kB/s (100 times), the chip's own USB 399 kB/s (100 times).
+Same setup, 16 KiB responses through pyvisa-py, no byte lost in any run:
+
+| Port | Driver | Responses | Rate |
+|---|---|---|---|
+| CH343P, 115200 bps | WCH / `usbser.sys` | 10 | 11.5 / 11.4 kB/s |
+| CH343P, 1 Mbps | WCH / `usbser.sys` | 100 | 98-99 / 95 kB/s |
+| The chip's own USB | `usbser.sys` | 100 | 383-452 kB/s |
 
 ## Loading the package at kernel start
 

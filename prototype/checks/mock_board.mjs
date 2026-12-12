@@ -95,6 +95,7 @@ export class MockBoard {
     if (io0(before) !== io0(port.lines)) this.log(`IO0,${io0(port.lines)}`);
     if (rts && !dtr) {
       this.running = false;
+      clearTimeout(this.boot);
       this.held = true;
     } else if (this.held) {
       this.held = false;
@@ -104,7 +105,8 @@ export class MockBoard {
       }
       this.boots++;
       this.uart.send(enc.encode("ESP-ROM:esp32s3-20210327\r\nrst:0x1 (POWERON),boot:0x8\r\n"));
-      setTimeout(() => this.start(), 300);
+      clearTimeout(this.boot);
+      this.boot = setTimeout(() => this.start(), 300);
     }
   }
 

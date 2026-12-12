@@ -143,19 +143,25 @@ def identify(vid, name):
 def reopen(dtr, rts, safe, cycles=5):
     """Does opening and closing the CH343P's port reset the chip?"""
     port = open_port(UART_VID, dtr=dtr, rts=rts, safe=safe)
-    settle(port)
-    before = boot_count(port)
-    port.close()
-    for _ in range(cycles):
-        wait(0.3)
-        port = open_port(UART_VID, dtr=dtr, rts=rts, safe=safe)
-        wait(0.3)
+    try:
+        settle(port)
+        before = boot_count(port)
         port.close()
-    port = open_port(UART_VID, dtr=dtr, rts=rts, safe=safe)
-    noise = settle(port)
-    after = boot_count(port)
-    log = ask(port, "DIAG:LOG?", r"[\w:;,.]*")
-    port.close()
+        for _ in range(cycles):
+            wait(0.3)
+            port = open_port(UART_VID, dtr=dtr, rts=rts, safe=safe)
+            wait(0.3)
+            port.close()
+        port = open_port(UART_VID, dtr=dtr, rts=rts, safe=safe)
+        noise = settle(port)
+        after = boot_count(port)
+        log = ask(port, "DIAG:LOG?", r"[\w:;,.]*")
+    except RuntimeError as e:
+        if safe:
+            raise
+        return None, f"the stub stopped answering ({e})"
+    finally:
+        port.close()
     # boot_count() is first asked after an open: cycles + 1 closes and opens in between.
     return after == before if safe else None, (
         f"{after - before} reset(s) in {cycles + 1} close/open; GPIO0 log: {log!r}; "
