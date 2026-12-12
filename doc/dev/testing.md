@@ -5,6 +5,7 @@
 | Unit tests on CPython: timeouts, buffers, names, activation, pyvisa-py | `uv run pytest` | nothing | yes |
 | On Pyodide in Node.js: the same path down to JavaScript streams | `tests/node/` | the wheel, Internet | yes |
 | In headless browsers: choosing a port from JupyterLite and PyScript | `tests/browser/` | Playwright's browsers, Internet | Chromium |
+| The device check of the demo site, with simulated devices | `uv run pytest`, `tests/node/` | as above | yes |
 | With real ports | `site/content/board-checks.ipynb` | the development board, a person | no |
 
 All but the last use mock ports. `tests/node/mock_port.mjs` follows the Web Serial specification where the package
@@ -31,6 +32,12 @@ uv run python tests/browser/run.py moz-firefox    # a released Firefox, /opt/fir
 
 The script serves the site itself, so it also works in the Claude Code sandbox.
 The page's `requestPort()` is a mock: the browser's own dialog needs a person.
+
+## The device check
+
+`site/content/device_check.py` judges users' devices. `tests/test_device_check.py` has simulated devices for its
+verdicts (restarts when opened, loses bytes, echoes, ...): add one when a real device is judged wrongly.
+With the [development board](dev-board.md), run `device-check.ipynb` on the site built as below; both ports must be `OK`.
 
 ## With the development board
 

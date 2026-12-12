@@ -34,6 +34,17 @@ import micropip
 await micropip.install(["pyserial", "pyvisa", "pyvisa-py"])
 `);
 await py.runPythonAsync(readFileSync(path.join(here, "checks.py"), "utf-8"));
+// The page for users who try their own device, on the same mock port.
+const deviceCheck = readFileSync(path.resolve(here, "../../site/content/device_check.py"));
+py.FS.writeFile("device_check.py", deviceCheck);
+await py.runPythonAsync(`
+import contextlib, io
+import device_check
+with contextlib.redirect_stdout(io.StringIO()) as output:
+    device_check.main(port_name="webserial-1a86-55d3")
+print(output.getvalue())
+assert "RESULT: OK: the script above works." in output.getvalue()
+`);
 // Called by a synchronous JavaScript function, Python cannot wait: the message must say so.
 py.runPython("check_called_synchronously()");
 console.log("OK");

@@ -14,6 +14,7 @@ Experimental: the API may still change. Checked with a real device in Chrome on 
 Chromium and Firefox on Linux. Real devices on Linux and in Firefox are not checked yet.
 
 - Try it with your device: [demo](https://hyranno.github.io/pyodide_serial/notebooks/index.html?path=demo.ipynb) (read its note on permissions first)
+- Check whether your device works, and what it needs: [device check](https://hyranno.github.io/pyodide_serial/notebooks/index.html?path=device-check.ipynb)
 - How to use it: [doc/usage.md](https://github.com/hyranno/pyodide_serial/blob/main/doc/usage.md)
 - For device makers, how to publish notebooks that control your device: [doc/device-sites.md](https://github.com/hyranno/pyodide_serial/blob/main/doc/device-sites.md)
 

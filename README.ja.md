@@ -14,6 +14,7 @@ PC 上で pyvisa-py(`@py`)と `ASRL` リソースを使って書いた PyVISA �
 動くことを確かめました。Linux での実機と、Firefox での実機はまだ確かめていません。
 
 - 手元の機器で試す: [デモ](https://hyranno.github.io/pyodide_serial/notebooks/index.html?path=demo.ipynb)(先に、許可についての注意書きを読んでください)
+- 手元の機器が問題なく使えるか、何に気をつければよいかを調べる: [機器の確認](https://hyranno.github.io/pyodide_serial/notebooks/index.html?path=device-check.ipynb)(英語)
 - 使い方: [doc/usage.md](doc/usage.md)(英語)
 - 機器メーカー向け、自社の機器を操作するノートブックの公開方法: [doc/device-sites.md](doc/device-sites.md)(英語)
 

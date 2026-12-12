@@ -11,13 +11,16 @@ def error(message):
 
 
 class Clock:
-    """Only ``wait()`` advances it, so that the tests of timeouts are exact and fast."""
+    """Only ``wait()`` and ``sleep()`` advance it, so the tests of timeouts are exact and fast."""
 
     def __init__(self):
         self.now = 1000.0
 
     def monotonic(self):
         return self.now
+
+    def sleep(self, seconds):
+        self.now += seconds
 
 
 clock = Clock()
@@ -42,6 +45,12 @@ class Port:
 
     def receive(self, data, after=0.0):
         self.incoming.append((clock.now + after, data))
+
+    def on_open(self, options):
+        """For a simulated device to override."""
+
+    def on_write(self, data):
+        """For a simulated device to override."""
 
 
 def reset():
@@ -84,6 +93,7 @@ class Transport:
             raise error("InvalidStateError: The port is already open.")
         self.port.is_open = True
         self.port.log.append(("open", options, dtr, rts))
+        self.port.on_open(options)
 
     def close(self):
         self.port.is_open = False
@@ -116,6 +126,7 @@ class Transport:
         if self.port.write_blocks:
             return False
         self.port.written += data
+        self.port.on_write(data)
         return True
 
     def drain(self):
