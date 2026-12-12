@@ -24,7 +24,7 @@ pyvisa-py 0.8.1, pyserial 3.5.
 - `list_resources()` returns `ASRL<device>::INSTR` for each `comports()` entry.
 - It sets the baud rate and other settings **after** opening the port (`baud_rate=` of `open_resource`).
   Web Serial cannot change the settings of an open port, so the port is opened at the first I/O
-  (and reopened if a setting changes later). Reopening may toggle DTR/RTS; to be checked with the board.
+  (and reopened if a setting changes later). Reopening toggles DTR/RTS (see "DTR and RTS").
 - It reads **one byte at a time** (`interface.read(1)`). Reads must be served from a Python-side buffer
   without calling into JavaScript; with that, 1 Mbps (about 100 kB/s) is reached with a mock port.
 
@@ -40,11 +40,51 @@ pyvisa-py 0.8.1, pyserial 3.5.
 - `getInfo()` of a port that is not USB (e.g. a built-in COM1) is `{}`, so the index, not the USB IDs,
   identifies the port.
 
+- The index is only valid at that moment: with the board, the CH343P was `getPorts()[1]` until the board's second
+  port was permitted, then `[2]`. So a name such as `webserial1` may mean another port later;
+  the checks with the board look ports up by vendor ID each time.
+
+## DTR and RTS
+
+Measured with the [development board](dev-board.md) and Chrome 158 on Windows (2026-12-12), the CH343P with WCH's
+driver and with Windows' CDC driver (`usbser.sys`), and the ESP32-S3's own USB with `usbser.sys`.
+
+- On the auto-program circuit of ESP32 boards, "DTR off, RTS on" resets the chip.
+- Opening a port turns both lines on in one request. Closing it turns off only DTR with `usbser.sys`:
+  the device is left with "DTR off, RTS on".
+- `setSignals({ dataTerminalReady, requestToSend })` changes DTR first, then RTS.
+- `usbser.sys` sends a change of RTS only with the next write of DTR, even one that does not change DTR
+  (esptool works around this too). So with it, turning both off in one `setSignals()` leaves "DTR off, RTS on",
+  and turning both on again leaves "DTR on, RTS off".
+- Safe order, which avoids "DTR off, RTS on" with both behaviors: to turn both off, RTS then DTR;
+  to turn both on, DTR, RTS, then DTR again. Turn both off this way before closing.
+  With the board: no reset with either driver, when opening, closing or changing both lines.
+- The browser's order is not usable with the CH343P on `usbser.sys`: every close and open reset the chip
+  (6 of 6); opening with both lines off held it in reset (no answer); turning both off and on again
+  started it in the download mode. Closing the port and opening it in the safe order brought it back.
+- With WCH's driver, none of open, close and `setSignals()` (both lines in one call) reset the chip,
+  even in the browser's order.
+- A TinyUSB device such as the stub sends nothing while DTR is off.
+
+## Throughput with the board
+
+Same setup, 16 KiB responses through pyvisa-py, no byte lost in any run:
+
+| Port | Driver | Responses | Rate |
+|---|---|---|---|
+| CH343P, 115200 bps | WCH / `usbser.sys` | 10 | 11.5 / 11.4 kB/s |
+| CH343P, 1 Mbps | WCH / `usbser.sys` | 100 | 98-99 / 95 kB/s |
+| The chip's own USB | `usbser.sys` | 100 | 383-452 kB/s |
+
 ## Loading the package at kernel start
 
 - The JupyterLite Pyodide kernel passes `loadPyodideOptions` (site setting of
   `@jupyterlite/pyodide-kernel-extension:kernel`) to `loadPyodide`; its `packages` are installed before
   the kernel starts. A wheel URL is resolved against the kernel worker's location.
+- The browser may keep using an old wheel from its HTTP cache after the site is updated: if the server sends only
+  `Last-Modified`, as `jupyter lite serve` does by default, the browser guesses how long the copy is fresh, and
+  Ctrl+Shift+R does not cover requests from the kernel worker. The wheel's URL must change with its contents (a new
+  version), or the server must send `Cache-Control: no-cache`.
 - `.pth` files of such wheels are **not** processed.
 - Files under the wheel's `<name>.data/data/` are installed relative to `/`, so `etc/ipython/ipython_config.py`
   becomes `/etc/ipython/ipython_config.py`, which IPython reads as a system config directory.
