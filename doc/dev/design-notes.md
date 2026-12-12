@@ -40,6 +40,8 @@ pyvisa-py 0.8.1, pyserial 3.5.
 - Ports are named after their USB IDs (`webserial-1a86-55d3`, then `-2` for another one of the same kind), since the
   order of `getPorts()` changes. A script with such a name also works in another person's browser: if the port is not
   permitted there, the dialog shows only that kind of device.
+- A name written for a PC (`COM3`) always asks the first time, even if only one port is permitted. Taking that port
+  silently would save a click, but could send commands to another device than the script is for, e.g. a power supply.
 
 ## pyserial on Pyodide
 

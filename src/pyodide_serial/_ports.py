@@ -70,8 +70,7 @@ def resolve(name, timeout=120):
         vid, pid = int(ids[1], 16), int(ids[2], 16)
     else:
         # A name written for a PC (COM3, /dev/ttyUSB0): the browser cannot tell which port it is.
-        if len(ports) == 1:
-            return next(iter(ports.values()))
+        # Ask even if only one port is permitted: it may be another device than the script is for.
         vid = pid = None
     _chosen[name] = _bridge.choose_port(vid, pid, timeout)
     return _chosen[name]
