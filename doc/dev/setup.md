@@ -43,7 +43,8 @@ CI also runs the integration tests and builds the JupyterLite site: see [testing
 `site/` holds a JupyterLite site to try the package in a browser.
 It installs the package's wheel and activates it at kernel start (`site/jupyter-lite.json`).
 `site/content/` holds its notebooks: `check-kernel.ipynb` shows the Python and Pyodide versions
-and whether JSPI and Web Serial are available in the kernel; `board-checks.ipynb` is for the development board.
+and whether JSPI and Web Serial are available in the kernel; `board-checks.ipynb` is for the development board;
+`demo.ipynb` asks any SCPI device for its `*IDN?`. The same site is the public demo: see [release.md](release.md).
 
 Build it:
 

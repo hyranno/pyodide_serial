@@ -136,6 +136,8 @@ that they take on the wire.
   There can be only one such file, so the package uses `/etc/ipython/startup/50-pyodide-serial.py` instead, which
   `initialize()` runs too. On a PC it goes to the virtual environment's `etc/`, and does nothing there.
 - `loadPyodide` does not install the dependencies of a wheel given by URL: pyserial needs its own entry, or `%pip`.
+- The kernel installs `comm` from PyPI through piplite, so `disablePyPIFallback` keeps it from starting unless the site
+  has that wheel. The recipes in `doc/device-sites.md` were checked in headless Chromium (2026-12-12).
 - The kernel worker is at `extensions/@jupyterlite/pyodide-kernel-extension/static/` in the site, so
   `../../../../pypi/<wheel>` works wherever the site is served, unlike `/pypi/<wheel>`.
 - `jupyter lite build` keeps what it has built in `.jupyterlite.doit.db`, next to the config. If the output is deleted

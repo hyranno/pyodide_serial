@@ -56,41 +56,14 @@ When you run notebooks:
 - Remove permissions that you no longer need in the browser's settings for the site.
 - Opening or closing a port changes DTR and RTS, as on a PC, and some devices restart or react to it.
 
-When you publish a site:
+When you publish a site, see also "Before you publish" in [device-sites.md](device-sites.md).
 
-- The permission belongs to the origin (scheme, host and port), not to the path. On a shared origin, such as
-  `https://<user>.github.io/` with several projects, every page can use the permitted devices: use an origin of its own.
-- Everything that the site loads, such as packages and scripts from a CDN, has the same access.
-  Take it from sources that you trust, and pin the versions.
+## JupyterLite
 
-## Adding it to a JupyterLite site
+A site can install the package when its kernel starts: see [device-sites.md](device-sites.md). It is then active in every
+notebook, which installs the rest as on a PC: `%pip install pyvisa pyvisa-py pyserial`.
 
-Put the wheel in the site, and let the kernel install it at start. `jupyter_lite_config.json`:
-
-```json
-{ "PipliteAddon": { "piplite_urls": ["pyodide_serial-0.0.0-py3-none-any.whl"] } }
-```
-
-`jupyter-lite.json`:
-
-```json
-{
-  "jupyter-lite-schema-version": 0,
-  "jupyter-config-data": {
-    "litePluginSettings": {
-      "@jupyterlite/pyodide-kernel-extension:kernel": {
-        "loadPyodideOptions": {
-          "packages": ["../../../../pypi/pyodide_serial-0.0.0-py3-none-any.whl"]
-        }
-      }
-    }
-  }
-}
-```
-
-It is then active in every notebook, which installs the rest as on a PC: `%pip install pyvisa pyvisa-py pyserial`.
-
-In a site without these settings, a notebook can install the package itself. Nothing activates it then,
+In another site, a notebook can install the package itself (`%pip install pyodide-serial`). Nothing activates it then,
 so it needs `import pyodide_serial; pyodide_serial.activate()` before opening a port.
 
 ## PyScript

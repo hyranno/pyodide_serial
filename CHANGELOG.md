@@ -10,6 +10,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The package: pyserial's `Serial` and `list_ports` on Web Serial, so that unmodified pyvisa-py opens `ASRL`
   resources in Pyodide, with a button to choose a port. It activates itself at kernel start in a JupyterLite site
   that installs it. See `doc/usage.md`.
+- `doc/device-sites.md`: how a device maker publishes a JupyterLite site with this package.
+- Publishing to PyPI from a version tag, and a demo site (`demo.ipynb`) for GitHub Pages. See `doc/dev/release.md`.
 - Integration tests on Pyodide in Node.js (`tests/node/`) and in headless browsers (`tests/browser/`), and
   `board-checks.ipynb` in `site/` for the development board. See `doc/dev/testing.md`.
 - Repository setup: devcontainer (uv, Node.js 26, arduino-cli with the ESP32 core),
