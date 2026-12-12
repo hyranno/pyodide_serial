@@ -44,4 +44,5 @@ A version on PyPI cannot be replaced, only yanked: a mistake needs a new version
    Open <https://hyranno.github.io/pyodide_serial/notebooks/index.html?path=demo.ipynb> and run the notebook.
 
 The demo shares its origin, and so the permissions for serial ports, with all other pages under `hyranno.github.io`
-(see "Safety" in [usage.md](../usage.md)).
+(see "Before you publish" in [device-sites.md](../device-sites.md)). This is accepted for a demo, to avoid a domain or
+an organization only for it; `demo.ipynb` warns its users. Keep that warning as long as the origin is shared.
