@@ -5,7 +5,8 @@ import sys
 
 import pytest
 
-OURS = "import serial; assert 'pyodide_serial' in serial.Serial.__init__.__code__.co_filename\n"
+FILE = "import serial; file = serial.Serial.__init__.__code__.co_filename\n"
+OURS = FILE + "assert file.endswith('_serialposix.py'), file\n"
 FAKE = "import sys, fake_bridge; sys.modules['pyodide_serial._bridge'] = fake_bridge\n"
 INSTALL = FAKE + "from pyodide_serial import _activate; _activate.install()\n"
 VISA = (
@@ -33,6 +34,7 @@ def test_order(code):
 def test_does_nothing_outside_pyodide():
     code = (
         "import pyodide_serial; pyodide_serial.activate()\n"
-        "import serial; assert 'pyodide_serial' not in serial.Serial.__init__.__code__.co_filename"
+        + FILE
+        + "assert file.endswith('serialutil.py'), file"
     )
     subprocess.run([sys.executable, "-c", code], check=True)
