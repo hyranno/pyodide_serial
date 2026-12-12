@@ -5,7 +5,7 @@
     "litePluginSettings": {
       "@jupyterlite/pyodide-kernel-extension:kernel": {
         "loadPyodideOptions": {
-          "packages": ["../../../../pypi/pyodide_serial-0.0.0-py3-none-any.whl"]
+          "packages": ["../../../../pypi/pyodide_serial-0.1.0-py3-none-any.whl"]
         }
       }
     }

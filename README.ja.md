@@ -10,9 +10,10 @@ PC 上で pyvisa-py(`@py`)と `ASRL` リソースを使って書いた PyVISA �
 
 ## 状態
 
-実験段階で、PyPI にはまだ公開していません。Chromium と Firefox で模擬ポートを使って動くことを確かめました。
-実機での確認は途中です。
+実験段階で、API は変わることがあります。Windows の Chrome では実機で、Linux の Chromium と Firefox では模擬ポートで
+動くことを確かめました。Linux での実機と、Firefox での実機はまだ確かめていません。
 
+- 手元の機器で試す: [デモ](https://hyranno.github.io/pyodide_serial/notebooks/index.html?path=demo.ipynb)(先に、許可についての注意書きを読んでください)
 - 使い方: [doc/usage.md](doc/usage.md)(英語)
 - 機器メーカー向け、自社の機器を操作するノートブックの公開方法: [doc/device-sites.md](doc/device-sites.md)(英語)
 
