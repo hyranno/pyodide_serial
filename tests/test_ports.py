@@ -47,10 +47,18 @@ def test_webserial_always_asks_once_per_object(bridge, port):
     assert bridge.asked == [(None, None)]
 
 
-def test_name_for_a_pc_uses_the_only_port(bridge, port):
-    serial.Serial("COM3")
-    assert port.log[0][0] == "open"
-    assert bridge.asked == []
+def test_name_for_a_pc_does_not_take_the_only_port_unasked(bridge, port):
+    with pytest.raises(serial.SerialException, match="no serial port was chosen"):
+        serial.Serial("COM3")
+    assert bridge.asked == [(None, None)]
+    assert port.log == []
+
+
+def test_each_name_for_a_pc_asks(bridge, port):
+    bridge.choice = port
+    serial.Serial("COM3").close()
+    serial.Serial("COM4").close()
+    assert len(bridge.asked) == 2
 
 
 def test_name_for_a_pc_asks_and_remembers(bridge, port):

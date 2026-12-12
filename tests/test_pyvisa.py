@@ -13,7 +13,8 @@ def rm():
 
 
 @pytest.mark.parametrize("name", ["webserial-1a86-55d3", "COM3", "/dev/ttyUSB0"])
-def test_query(rm, port, name):
+def test_query(rm, bridge, port, name):
+    bridge.choice = port
     inst = rm.open_resource(f"ASRL{name}::INSTR", read_termination="\n", write_termination="\n")
     port.receive(b"MOCK,Stub\n", after=0.1)
     assert inst.query("*IDN?") == "MOCK,Stub"
@@ -24,7 +25,8 @@ def test_list_resources(rm, port):
     assert rm.list_resources() == ("ASRLwebserial-1a86-55d3::INSTR",)
 
 
-def test_settings(rm, port):
+def test_settings(rm, bridge, port):
+    bridge.choice = port
     inst = rm.open_resource(
         "ASRLCOM3::INSTR", baud_rate=1000000, parity=constants.Parity.even, timeout=100
     )

@@ -24,20 +24,44 @@ dialog to choose a port.
 
 | Name (pyserial) | Resource (PyVISA) | Port |
 |---|---|---|
-| `COM3`, `/dev/ttyUSB0`, ... | `ASRLCOM3::INSTR` | the only permitted port; otherwise the user chooses, once until the kernel restarts |
+| `COM3`, `/dev/ttyUSB0`, ... | `ASRLCOM3::INSTR` | the user chooses, once for each name until the kernel restarts |
 | `webserial-1a86-55d3` | `ASRLwebserial-1a86-55d3::INSTR` | the device with these USB vendor and product IDs; if it is not permitted yet, the user chooses among such devices |
 | `webserial` | `ASRLwebserial::INSTR` | the user always chooses |
 
 `rm.list_resources()` and `serial.tools.list_ports.comports()` list the permitted ports with names of the second kind.
 A second device with the same IDs gets `-2` at the end, and a port that is not USB is `webserial-other`.
 
-If `COM3` opens the wrong port, choose another one for it:
+The choice is asked for even if only one port is permitted, since that may be another device than the script is for.
+If you chose the wrong port for `COM3`, choose another one:
 
 ```python
 import pyodide_serial
 
 pyodide_serial.select_port("COM3")
 ```
+
+## Safety
+
+The package can use only the serial ports that the user has permitted in the browser's dialog.
+Within that, these points need care.
+
+When you run notebooks:
+
+- **Check which device answers before sending commands that matter**, such as the output or the voltage of a power
+  supply: for example, compare the answer to `*IDN?`. Two devices with the same USB IDs, such as two adapters of the
+  same model, cannot be told apart: which one gets `-2` can change after a reload or reconnecting.
+- **Run only code that you trust.** The browser remembers the permission for the site, so any code that runs there,
+  including packages installed with `%pip`, can use the permitted devices without another dialog.
+  It may even be able to replace the firmware of a device.
+- Remove permissions that you no longer need in the browser's settings for the site.
+- Opening or closing a port changes DTR and RTS, as on a PC, and some devices restart or react to it.
+
+When you publish a site:
+
+- The permission belongs to the origin (scheme, host and port), not to the path. On a shared origin, such as
+  `https://<user>.github.io/` with several projects, every page can use the permitted devices: use an origin of its own.
+- Everything that the site loads, such as packages and scripts from a CDN, has the same access.
+  Take it from sources that you trust, and pin the versions.
 
 ## Adding it to a JupyterLite site
 
