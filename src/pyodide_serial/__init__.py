@@ -8,7 +8,7 @@ IPython runs it at kernel start.
 import sys
 import warnings
 
-__version__ = "0.0.0"
+__version__ = "0.1.0"
 __all__ = ["activate", "port_name", "select_port"]
 
 

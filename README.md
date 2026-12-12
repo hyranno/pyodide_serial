@@ -10,9 +10,10 @@ runs in the browser just as it does on a PC.
 
 ## Status
 
-Experimental, and not published on PyPI yet. It works in Chromium and Firefox with mock ports;
-the checks with real hardware are in progress.
+Experimental: the API may still change. Checked with a real device in Chrome on Windows, and with mock ports in
+Chromium and Firefox on Linux. Real devices on Linux and in Firefox are not checked yet.
 
+- Try it with your device: [demo](https://hyranno.github.io/pyodide_serial/notebooks/index.html?path=demo.ipynb) (read its note on permissions first)
 - How to use it: [doc/usage.md](https://github.com/hyranno/pyodide_serial/blob/main/doc/usage.md)
 - For device makers, how to publish notebooks that control your device: [doc/device-sites.md](https://github.com/hyranno/pyodide_serial/blob/main/doc/device-sites.md)
 

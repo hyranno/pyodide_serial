@@ -6,6 +6,6 @@
     "port": 8123
   },
   "PipliteAddon": {
-    "piplite_urls": ["../dist/pyodide_serial-0.0.0-py3-none-any.whl"]
+    "piplite_urls": ["../dist/pyodide_serial-0.1.0-py3-none-any.whl"]
   }
 }
