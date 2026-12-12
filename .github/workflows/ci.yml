@@ -19,6 +19,15 @@ jobs:
       - run: uv run ruff check
       - run: uv run ruff format --check
       - run: uv run pytest -q
+      # The other checks use the wheel.
+      - run: uv build --wheel
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 26
+      - run: npm ci && node run.mjs
+        working-directory: tests/node
+      - run: uv run playwright install --with-deps --only-shell chromium
+      - run: uv run python tests/browser/run.py chromium
       # The JupyterLite site for manual tests must keep building.
       - run: uv run jupyter lite build
         working-directory: site

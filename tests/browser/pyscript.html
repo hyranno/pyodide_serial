@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<!-- Python on the page's main thread. run.py serves this page next to the wheel and the mock port. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Browser test on PyScript</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@pyscript/core@0.7.31/dist/core.css">
+  <script type="module">
+    import { hooks } from "https://cdn.jsdelivr.net/npm/@pyscript/core@0.7.31/dist/core.js";
+    const activate = "import pyodide_serial\npyodide_serial.activate()\n";
+    hooks.main.codeBeforeRun.add(activate);
+    hooks.main.codeBeforeRunAsync.add(activate);
+  </script>
+</head>
+<body>
+  <pre id="log"></pre>
+  <script type="py" config='{"packages": ["pyvisa", "pyvisa-py", "./pypi/WHEEL"]}'>
+    import js
+    import pyvisa
+
+    rm = pyvisa.ResourceManager("@py")
+    inst = rm.open_resource("ASRLwebserial::INSTR", read_termination="\n", write_termination="\n")
+    js.document.getElementById("log").textContent = inst.query("*IDN?") + "\nBROWSER TEST PASSED"
+  </script>
+</body>
+</html>

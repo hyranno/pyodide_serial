@@ -36,17 +36,19 @@ uv run ruff format --check
 uv run pytest -q
 ```
 
-CI also builds the JupyterLite site.
+CI also runs the integration tests and builds the JupyterLite site: see [testing.md](testing.md).
 
 ## JupyterLite site for manual tests
 
 `site/` holds a JupyterLite site to try the package in a browser.
-`site/content/` holds its notebooks; `check-kernel.ipynb` shows the Python and Pyodide versions
-and whether JSPI and Web Serial are available in the kernel.
+It installs the package's wheel and activates it at kernel start (`site/jupyter-lite.json`).
+`site/content/` holds its notebooks: `check-kernel.ipynb` shows the Python and Pyodide versions
+and whether JSPI and Web Serial are available in the kernel; `board-checks.ipynb` is for the development board.
 
 Build it:
 
 ```sh
+uv build --wheel
 cd site
 uv run jupyter lite build
 ```
