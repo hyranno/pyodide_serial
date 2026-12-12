@@ -54,6 +54,9 @@ uv run --project ../.. jupyter lite serve      # http://localhost:8124/
 `--project ../..` runs JupyterLite from the repository's environment: without it, uv finds
 `prototype/pyproject.toml` (the prototype's wheel) and creates `prototype/.venv` without JupyterLite.
 
+`site/jupyter_lite_config.json` makes the server send `Cache-Control: no-cache`, so that the browser does not
+keep an old wheel after a rebuild (see "Loading the package at kernel start" in the design notes).
+
 Open `phase1-checks.ipynb` in Chrome or Edge and run all cells.
 The site loads the wheel from `/pypi/`, so it must be served at the root of the origin.
 As with the main site, start the server in a normal terminal, not in the Claude Code sandbox.

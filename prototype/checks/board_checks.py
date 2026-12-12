@@ -15,6 +15,7 @@ import check
 import pyvisa
 import serial
 import serial.tools.list_ports
+import webserial_proto._port
 from pyodide.ffi import run_sync
 
 UART_VID = 0x1A86  # CH343P -> UART0
@@ -250,6 +251,11 @@ def usb_dtr_off():
 
 def main():
     results.clear()
+    if not hasattr(webserial_proto._port.WebSerial, "set_lines"):
+        raise RuntimeError(
+            "the browser loaded an old wheel of webserial_proto from its cache: "
+            "empty the cache, reload the page and restart the kernel"
+        )
     print("ports:", [(p.device, p.vid, p.pid) for p in serial.tools.list_ports.comports()])
     _step("UART baud", lambda: (set_uart_baud(115200), (True, "115200 bps"))[1])
     _step("UART identify", lambda: identify(UART_VID, "UART0"))

@@ -1,6 +1,7 @@
 {
   "LiteBuildConfig": {
     "contents": ["content", "../checks"],
+    "extra_http_headers": { "Cache-Control": "no-cache" },
     "output_dir": "_output",
     "port": 8124
   },

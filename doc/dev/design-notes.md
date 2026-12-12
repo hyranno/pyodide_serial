@@ -73,6 +73,10 @@ UART at 1 Mbps 97.8 kB/s (100 times), the chip's own USB 399 kB/s (100 times).
 - The JupyterLite Pyodide kernel passes `loadPyodideOptions` (site setting of
   `@jupyterlite/pyodide-kernel-extension:kernel`) to `loadPyodide`; its `packages` are installed before
   the kernel starts. A wheel URL is resolved against the kernel worker's location.
+- The browser may keep using an old wheel from its HTTP cache after the site is updated: if the server sends only
+  `Last-Modified`, as `jupyter lite serve` does by default, the browser guesses how long the copy is fresh, and
+  Ctrl+Shift+R does not cover requests from the kernel worker. The wheel's URL must change with its contents (a new
+  version), or the server must send `Cache-Control: no-cache`.
 - `.pth` files of such wheels are **not** processed.
 - Files under the wheel's `<name>.data/data/` are installed relative to `/`, so `etc/ipython/ipython_config.py`
   becomes `/etc/ipython/ipython_config.py`, which IPython reads as a system config directory.
