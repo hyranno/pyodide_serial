@@ -1,12 +1,12 @@
 // Run board_checks.py on Pyodide in Node.js with the mock board, to test the checks themselves.
-// Usage: as run.mjs, without arguments.
+// Usage: as run.mjs; node run_board.mjs [--usbser] (--usbser: as Windows' own CDC driver does DTR/RTS)
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { loadPyodide } from "pyodide";
 import { MockBoard } from "../checks/mock_board.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const board = new MockBoard();
+const board = new MockBoard({ usbser: process.argv.includes("--usbser") });
 Object.defineProperty(globalThis.navigator, "serial", {
   value: { getPorts: async () => board.ports() },
   configurable: true,

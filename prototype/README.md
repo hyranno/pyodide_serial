@@ -65,8 +65,8 @@ build and serve the site as above, open `board-checks.ipynb` and run its cells i
 It covers the bulk responses (step 6) and DTR/RTS (step 7) on both ports of the board.
 
 `node/run_board.mjs` runs the same checks with a mock board (`checks/mock_board.mjs`), to test the checks.
-The mock changes DTR before RTS, so it resets when both are turned off at once: these two steps
-("reopen, DTR/RTS off" and "both at once") fail there as expected.
+With `--usbser` the mock handles DTR/RTS as Windows' own CDC driver does (see "DTR and RTS" in the design notes).
+Steps named "browser's order" are measurements for comparison (INFO); those named "safe order" must pass.
 
 ## Run the checks in headless browsers
 

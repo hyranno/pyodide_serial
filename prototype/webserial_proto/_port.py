@@ -201,6 +201,9 @@ class WebSerial(SerialBase):
     #: bufferSize given to SerialPort.open() (its default is 255 bytes)
     buffer_size = 64 * 1024
 
+    #: Change DTR and RTS in an order that does not reset ESP32 boards (see transport.js)
+    safe_lines = True
+
     def __init__(self, *args, **kwargs):
         self._web_port = None
         self._transport = None
@@ -235,12 +238,13 @@ class WebSerial(SerialBase):
             raise PortNotOpenError()
         if self._transport is None:
             options = self._options()
-            signals = {"dataTerminalReady": self._dtr_state, "requestToSend": self._rts_state}
             transport = _transport_class().new(self._web_port)
             run_sync(
                 transport.open(
                     _obj(options),
-                    _obj(signals),
+                    self._dtr_state,
+                    self._rts_state,
+                    self.safe_lines,
                 )
             )
             self._transport = transport
@@ -273,6 +277,14 @@ class WebSerial(SerialBase):
 
     def _update_rts_state(self):
         self._set_signals(requestToSend=self._rts_state)
+        if self.safe_lines:
+            self._set_signals(dataTerminalReady=self._dtr_state)  # for usbser.sys: sends RTS
+
+    def set_lines(self, dtr, rts):
+        """Set both lines at once (not in pyserial)."""
+        self._dtr_state, self._rts_state = dtr, rts
+        if self._transport is not None:
+            run_sync(self._transport.setLines(dtr, rts))
 
     def _update_break_state(self):
         self._set_signals(**{"break": self._break_state})

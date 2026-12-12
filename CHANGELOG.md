@@ -19,3 +19,4 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `firmware/scpi_stub/`: an SCPI stub for the development board (Waveshare ESP32-S3-DEV-KIT-N16R8-M)
   on both of its ports, the CH343P's UART and the chip's own USB CDC. See `doc/dev/dev-board.md`.
 - `board-checks.ipynb` in the prototype's site: checks bulk responses and DTR/RTS with the board.
+  The prototype changes DTR/RTS in an order that does not reset ESP32 boards.

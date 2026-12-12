@@ -54,11 +54,12 @@ def port_name(vid, timeout=10):
         wait(0.2)
 
 
-def open_port(vid, baudrate=115200, dtr=True, rts=True):
+def open_port(vid, baudrate=115200, dtr=True, rts=True, safe=True):
     """Open with pyserial; the first I/O really opens the port (see WebSerial.open())."""
     port = serial.serial_for_url(
         port_name(vid), do_not_open=True, baudrate=baudrate, timeout=1, write_timeout=5
     )
+    port.safe_lines = safe
     port.dtr = dtr
     port.rts = rts
     port.open()
@@ -95,7 +96,17 @@ def boot_count(port):
     return int(ask(port, "SYST:BOOT?", r"\d+,\w+,\d+").split(",")[0])
 
 
-def set_uart_baud(baudrate):
+def reset_chip():
+    """Reset into the stub with the auto-program circuit, e.g. out of the download mode."""
+    port = open_port(UART_VID)
+    port.set_lines(False, True)  # EN low
+    wait(0.1)
+    port.set_lines(False, False)  # run, with GPIO0 high
+    wait(1)
+    port.close()
+
+
+def set_uart_baud(baudrate, may_reset=True):
     """Switch the stub's UART to baudrate, whichever of BAUDRATES it uses now."""
     for current in BAUDRATES:
         port = open_port(UART_VID, current)
@@ -109,6 +120,10 @@ def set_uart_baud(baudrate):
             pass
         finally:
             port.close()
+    if may_reset:
+        print("no answer from the stub: resetting the chip")
+        reset_chip()
+        return set_uart_baud(baudrate, may_reset=False)
     raise RuntimeError(f"the stub does not answer at any of {BAUDRATES}: press RST on the board")
 
 
@@ -124,41 +139,50 @@ def identify(vid, name):
     return ok, f"{idn!r}, boot {boot!r}, received after opening: {noise[:80]!r}"
 
 
-def reopen(dtr, rts, cycles=5):
+def reopen(dtr, rts, safe, cycles=5):
     """Does opening and closing the CH343P's port reset the chip?"""
-    port = open_port(UART_VID, dtr=dtr, rts=rts)
+    port = open_port(UART_VID, dtr=dtr, rts=rts, safe=safe)
     settle(port)
     before = boot_count(port)
     port.close()
     for _ in range(cycles):
         wait(0.3)
-        port = open_port(UART_VID, dtr=dtr, rts=rts)
+        port = open_port(UART_VID, dtr=dtr, rts=rts, safe=safe)
         wait(0.3)
         port.close()
-    port = open_port(UART_VID, dtr=dtr, rts=rts)
+    port = open_port(UART_VID, dtr=dtr, rts=rts, safe=safe)
     noise = settle(port)
     after = boot_count(port)
     log = ask(port, "DIAG:LOG?", r"[\w:;,.]*")
     port.close()
     # boot_count() is first asked after an open: cycles + 1 closes and opens in between.
-    return after == before, (
+    return after == before if safe else None, (
         f"{after - before} reset(s) in {cycles + 1} close/open; GPIO0 log: {log!r}; "
         f"received after the last open: {noise[:80]!r}"
     )
 
 
-def signals(description, changes, expected_resets):
-    """Apply signal changes (dicts for setSignals) on an open port and count the resets."""
-    port = open_port(UART_VID)
+def signals(description, changes, expected_resets, safe=False):
+    """Apply changes on an open port and count the resets: dicts for setSignals() as they are
+    (what the browser and driver do), or (dtr, rts) for set_lines() (the safe order)."""
+    port = open_port(UART_VID, safe=safe)
     try:
         settle(port)
         before = boot_count(port)
         ask(port, "DIAG:LOG?", r"[\w:;,.]*")
         for change in changes:
-            port._set_signals(**change)
+            if isinstance(change, dict):
+                port._set_signals(**change)
+            else:
+                port.set_lines(*change)
             wait(0.1)
         noise = settle(port)
-        resets = boot_count(port) - before
+        try:
+            resets = boot_count(port) - before
+        except RuntimeError as e:
+            if expected_resets is not None:
+                raise
+            return None, f"{description}: the stub stopped answering ({e}), received {noise!r}"
         log = ask(port, "DIAG:LOG?", r"[\w:;,.]*")
     finally:
         port.close()
@@ -192,23 +216,24 @@ def bulk(vid, baudrate, repeat):
     return bad == 0, f"{repeat} x 16 KiB at {baudrate} bps, {bad} bad (rate above)"
 
 
-def usb_lines():
+def usb_lines(safe):
     """What the device sees when the port is opened, changed and closed."""
-    port = open_port(USB_VID)
+    port = open_port(USB_VID, safe=safe)
     settle(port)
     ask(port, "DIAG:LOG?", r"[\w:;,.]*")
     port.close()
     wait(0.5)
-    port = open_port(USB_VID, baudrate=9600)
+    port = open_port(USB_VID, baudrate=9600, safe=safe)
     wait(0.3)
-    port._set_signals(**{DTR: False, RTS: False})
+    port.set_lines(False, False)
     wait(0.3)
-    port._set_signals(**{DTR: True, RTS: True})
+    port.set_lines(True, True)
     wait(0.3)
     log = ask(port, "DIAG:LOG?", r"[\w:;,.]*")
     line = ask(port, "DIAG:LINE?")
     port.close()
-    return line.startswith("1,1,9600,8,0,"), (
+    ok = line.startswith("1,1,9600,8,0,") and "USB,0,1" not in log
+    return ok if safe else None, (
         f"close, open at 9600, both off, both on -> {log!r}; now {line!r}"
     )
 
@@ -229,25 +254,29 @@ def main():
     _step("UART baud", lambda: (set_uart_baud(115200), (True, "115200 bps"))[1])
     _step("UART identify", lambda: identify(UART_VID, "UART0"))
     _step("USB identify", lambda: identify(USB_VID, "USB"))
-    _step("7 UART reopen, DTR/RTS on", lambda: reopen(True, True))
-    _step("7 UART reopen, DTR/RTS off", lambda: reopen(False, False))
+    # "safe order": what the prototype does. "browser's order": both lines in one setSignals().
     off, on = {DTR: False, RTS: False}, {DTR: True, RTS: True}
-    _step("7 UART both at once", lambda: signals("both off, both on, in one call", [off, on], 0))
+    _step("7 UART reopen, DTR/RTS on, safe order", lambda: reopen(True, True, True))
+    _step("7 UART reopen, DTR/RTS off, safe order", lambda: reopen(False, False, True))
     _step(
-        "7 UART one by one",
-        lambda: signals(
-            "RTS off, DTR off, DTR on, RTS on",
-            [{RTS: False}, {DTR: False}, {DTR: True}, {RTS: True}],
-            0,
-        ),
+        "7 UART both lines, safe order",
+        lambda: signals("off, on", [(False, False), (True, True)], 0, safe=True),
     )
-    # Last of these: it shows that a reset is detected, and that the port survives it.
-    _step("7 UART reset on purpose", lambda: signals("DTR off, DTR on", [{DTR: False}, on], 1))
+    # It shows that a reset is detected, and that the port survives it.
+    _step(
+        "7 UART reset on purpose",
+        lambda: signals("DTR off, both on", [(False, True), (True, True)], 1, safe=True),
+    )
+    _step("7 UART reopen, DTR/RTS on, browser's order", lambda: reopen(True, True, False))
+    _step("7 UART reopen, DTR/RTS off, browser's order", lambda: reopen(False, False, False))
+    _step("7 UART both lines, browser's order", lambda: signals("off, on", [off, on], None))
+    _step("UART recover", lambda: (set_uart_baud(115200), (True, "115200 bps"))[1])
     _step("5 UART pyvisa", lambda: visa_query(UART_VID, "UART0"))
     _step("6 UART 115200 bps", lambda: bulk(UART_VID, 115200, 10))
     _step("6 UART 1 Mbps", lambda: bulk(UART_VID, 1000000, 100))
     _step("UART back to 115200", lambda: (set_uart_baud(115200), (True, ""))[1])
-    _step("7 USB lines", usb_lines)
+    _step("7 USB lines, safe order", lambda: usb_lines(True))
+    _step("7 USB lines, browser's order", lambda: usb_lines(False))
     _step("7 USB DTR off", usb_dtr_off)
     _step("5 USB pyvisa", lambda: visa_query(USB_VID, "USB"))
     _step("6 USB", lambda: bulk(USB_VID, 115200, 100))

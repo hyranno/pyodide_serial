@@ -23,13 +23,18 @@ class BoardPort {
     if (this.name === "USB") {
       this.board.log(`CODING,${options.baudRate},${options.dataBits},N,${options.stopBits}`);
     }
+    this.hostRts = true;
     this.change({ dtr: true, rts: true });
   }
 
   async setSignals(s) {
-    // One line after the other, as a driver may do it.
-    if ("dataTerminalReady" in s) this.change({ dtr: s.dataTerminalReady });
-    if ("requestToSend" in s) this.change({ rts: s.requestToSend });
+    // One line after the other, DTR first, as Chrome does on Windows.
+    // usbser.sys (board.usbser) sends a change of RTS only with the next write of DTR.
+    if ("dataTerminalReady" in s) this.change({ dtr: s.dataTerminalReady, rts: this.hostRts });
+    if ("requestToSend" in s) {
+      this.hostRts = s.requestToSend;
+      if (!this.board.usbser) this.change({ rts: this.hostRts });
+    }
   }
 
   change(lines) {
@@ -48,7 +53,7 @@ class BoardPort {
   }
 
   async close() {
-    this.change({ dtr: false, rts: false });
+    this.change(this.board.usbser ? { dtr: false } : { dtr: false, rts: false });
     try {
       this.controller.close();
     } catch (e) {
@@ -59,7 +64,8 @@ class BoardPort {
 }
 
 export class MockBoard {
-  constructor() {
+  constructor({ usbser = false } = {}) {
+    this.usbser = usbser;
     this.uart = new BoardPort(this, "UART0", { usbVendorId: 0x1a86, usbProductId: 0x55d3 });
     this.usb = new BoardPort(this, "USB", { usbVendorId: 0x303a, usbProductId: 0x1001 });
     this.boots = 1;
@@ -92,6 +98,10 @@ export class MockBoard {
       this.held = true;
     } else if (this.held) {
       this.held = false;
+      if (dtr && !rts) {
+        this.uart.send(enc.encode("rst:0x1 (POWERON),boot:0x0\r\nwaiting for download\r\n"));
+        return;
+      }
       this.boots++;
       this.uart.send(enc.encode("ESP-ROM:esp32s3-20210327\r\nrst:0x1 (POWERON),boot:0x8\r\n"));
       setTimeout(() => this.start(), 300);

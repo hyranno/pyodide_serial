@@ -14,14 +14,14 @@
       this.loop = null;
     }
 
-    async open(options, signals) {
+    // safeLines: see setLines(); false leaves the order to the browser (for comparison).
+    async open(options, dtr, rts, safeLines) {
+      this.safeLines = safeLines;
       await this.port.open(options);
-      if (signals) {
-        try {
-          await this.port.setSignals(signals);
-        } catch (e) {
-          // Some ports (e.g. mocks) do not support control lines.
-        }
+      try {
+        await this.setLines(dtr, rts);
+      } catch (e) {
+        // Some ports (e.g. mocks) do not support control lines.
       }
       this.reader = this.port.readable.getReader();
       this.loop = this._readLoop();
@@ -115,6 +115,18 @@
       }
     }
 
+    // Set both lines without passing through "DTR off, RTS on", which resets ESP32 boards.
+    // DTR is written last: Windows' usbser.sys sends a change of RTS only with the next write of DTR.
+    async setLines(dtr, rts) {
+      if (!this.safeLines) {
+        await this.port.setSignals({ dataTerminalReady: dtr, requestToSend: rts });
+        return;
+      }
+      if (rts) await this.port.setSignals({ dataTerminalReady: dtr });
+      await this.port.setSignals({ requestToSend: rts });
+      await this.port.setSignals({ dataTerminalReady: dtr });
+    }
+
     async setSignals(signals) {
       await this.port.setSignals(signals);
     }
@@ -131,6 +143,14 @@
           // ignore
         }
         await this.loop;
+      }
+      if (this.safeLines) {
+        // Closing turns DTR off, and usbser.sys leaves RTS on: turn both off in the safe order first.
+        try {
+          await this.setLines(false, false);
+        } catch (e) {
+          // e.g. the device is gone
+        }
       }
       await this.port.close();
     }
