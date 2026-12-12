@@ -12,13 +12,19 @@ license-files = ["LICENSE-MIT", "LICENSE-APACHE"]
 authors = [{ name = "hyranno" }]
 requires-python = ">=3.12"
 classifiers = [
-    "Development Status :: 1 - Planning",
+    "Development Status :: 3 - Alpha",
+    "Environment :: WebAssembly :: Emscripten",
     "Programming Language :: Python :: 3",
     "Topic :: System :: Hardware :: Hardware Drivers",
 ]
 dependencies = [
     "pyserial>=3.5",
 ]
+
+[project.urls]
+Repository = "https://github.com/hyranno/pyodide_serial"
+Documentation = "https://github.com/hyranno/pyodide_serial/blob/main/doc/usage.md"
+Changelog = "https://github.com/hyranno/pyodide_serial/blob/main/CHANGELOG.md"
 
 [dependency-groups]
 dev = [
@@ -34,6 +40,9 @@ dev = [
 
 [tool.hatch.version]
 path = "src/pyodide_serial/__init__.py"
+
+[tool.hatch.build.targets.sdist]
+only-include = ["src", "CHANGELOG.md"]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/pyodide_serial"]
