@@ -58,6 +58,16 @@ Open `phase1-checks.ipynb` in Chrome or Edge and run all cells.
 The site loads the wheel from `/pypi/`, so it must be served at the root of the origin.
 As with the main site, start the server in a normal terminal, not in the Claude Code sandbox.
 
+## Run the checks with the board
+
+With the [development board](../doc/dev/dev-board.md) connected to the computer that runs the browser,
+build and serve the site as above, open `board-checks.ipynb` and run its cells in order.
+It covers the bulk responses (step 6) and DTR/RTS (step 7) on both ports of the board.
+
+`node/run_board.mjs` runs the same checks with a mock board (`checks/mock_board.mjs`), to test the checks.
+The mock changes DTR before RTS, so it resets when both are turned off at once: these two steps
+("reopen, DTR/RTS off" and "both at once") fail there as expected.
+
 ## Run the checks in headless browsers
 
 `browser/run.py` runs the checks without a person, with Playwright's headless Chromium and Firefox

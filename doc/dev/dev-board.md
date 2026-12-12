@@ -59,5 +59,10 @@ The devcontainer does not see USB devices, so the firmware is written from the h
 
 Or with esptool: `esptool --chip esp32s3 --port COM3 write-flash 0x0 scpi_stub.bin`.
 
-After that, the host shows two ports for the board. The second one (VID `303A`) is the stub's USB port;
-its product name is "SCPI stub".
+After that, the host shows two ports for the board. The second one (VID `303A`) is the stub's USB port.
+Its product name is "SCPI stub", but Windows' Device Manager lists it as "USB Serial Device".
+
+## Run the checks
+
+`board-checks.ipynb` of the prototype's site runs the checks with the board
+(see "Run the checks with the board" in [prototype/README.md](../../prototype/README.md)).

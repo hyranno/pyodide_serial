@@ -29,9 +29,9 @@ def check_names(rm):
         inst.close()
 
 
-def check_bulk(rm, baudrate, size=16 * 1024, repeat=100):
+def check_bulk(rm, baudrate, size=16 * 1024, repeat=100, resource="ASRLwebserial0::INSTR"):
     inst = rm.open_resource(
-        "ASRLwebserial0::INSTR",
+        resource,
         baud_rate=baudrate,
         read_termination="\n",
         write_termination="\n",
