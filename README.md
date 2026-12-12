@@ -10,7 +10,10 @@ runs in the browser just as it does on a PC.
 
 ## Status
 
-Experimental: a feasibility study. Nothing usable is published yet.
+Experimental, and not published on PyPI yet. It works in Chromium and Firefox with mock ports;
+the checks with real hardware are in progress.
+
+How to use it: [doc/usage.md](doc/usage.md).
 
 ## Development
 

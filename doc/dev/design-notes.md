@@ -1,8 +1,44 @@
 # Design notes
 
-Technical facts that constrain the design, found while checking feasibility (phase 1).
+How the package is built, and the technical facts that constrain it. Most facts were found with the prototype
+(`prototype/`) while checking feasibility.
 Versions: Pyodide 314.0.6, jupyterlite-pyodide-kernel 0.8.7, IPython 9.12, pyvisa 1.16.2,
 pyvisa-py 0.8.1, pyserial 3.5.
+
+## Structure of the package
+
+| File in `src/pyodide_serial/` | Role |
+|---|---|
+| `_activate.py` | An import finder that supplies pyserial's platform modules from this package |
+| `_serialposix.py` | Imported as `serial.serialposix`: the `Serial` class, with timeouts and the Python-side buffer |
+| `_list_ports_posix.py` | Imported as `serial.tools.list_ports_posix`: `comports()` |
+| `_ports.py` | Names of the ports, and which port a name means |
+| `_bridge.py` | All calls into JavaScript. The unit tests replace it with `tests/fake_bridge.py` |
+| `_transport.js` | An open port: read loop, buffer, writing, control lines |
+| `_chooser.js` | The button that opens the browser's port dialog |
+| `_ipython_startup.py` | Installed as an IPython startup file, which activates the package at kernel start |
+
+- pyserial keeps everything that depends on the platform in the two modules above. Supplying them, rather than
+  patching `serial.Serial`, `serial_for_url` and `comports`, leaves the rest of pyserial (`loop://`, `grep()`)
+  and pyvisa-py unchanged, and avoids a circular import: they are imported by pyserial itself.
+  For the same reason, `_bridge` and `_ports` must be imported only after `serial` (see `__init__.py`).
+- `open()` opens the port at once, although pyvisa-py sets the baud rate after it, which opens the port again.
+  Opening at the first I/O (as the prototype did) avoids this, but breaks programs that open the port and then sleep
+  while the board restarts, as is usual with Arduino boards: the board would restart at the first write.
+- `SerialPort.close()` discards data that is not sent yet, so the transport drains the port first. The only way to
+  wait for the transmit buffer is to close the writable stream, and to discard it, to abort the stream;
+  the port then has a new stream. In the same way, cancelling the readable stream discards the receive buffers.
+  `cancel()` ends a pending `read()` at once, but the new stream is there only when `cancel()` resolves: until then
+  `port.readable` is still the old one (found with the board; the read loop took it for a closed port).
+- After an error that is not fatal (framing, parity, break, overrun), the port has a new readable stream: the read
+  loop goes on with it, as a wrong baud rate or a reset of the board causes such errors.
+- JavaScript does not run while Python is busy (it does during `time.sleep()`, which uses JSPI too), so before
+  `in_waiting` or a read with `timeout=0` answers "nothing", it must return to the event loop once.
+- An unused `Serial` is closed by garbage collection, where `run_sync` may not be available: the close is then
+  started without waiting for it.
+- Ports are named after their USB IDs (`webserial-1a86-55d3`, then `-2` for another one of the same kind), since the
+  order of `getPorts()` changes. A script with such a name also works in another person's browser: if the port is not
+  permitted there, the dialog shows only that kind of device.
 
 ## pyserial on Pyodide
 
@@ -23,8 +59,8 @@ pyvisa-py 0.8.1, pyserial 3.5.
   with `board` `webserial`, `webserial0`, `COM3` and `/dev/ttyUSB0`.
 - `list_resources()` returns `ASRL<device>::INSTR` for each `comports()` entry.
 - It sets the baud rate and other settings **after** opening the port (`baud_rate=` of `open_resource`).
-  Web Serial cannot change the settings of an open port, so the port is opened at the first I/O
-  (and reopened if a setting changes later). Reopening toggles DTR/RTS (see "DTR and RTS").
+  Web Serial cannot change the settings of an open port, so the port is closed and opened again.
+  Reopening toggles DTR/RTS (see "DTR and RTS").
 - It reads **one byte at a time** (`interface.read(1)`). Reads must be served from a Python-side buffer
   without calling into JavaScript; with that, 1 Mbps (about 100 kB/s) is reached with a mock port.
 
@@ -90,8 +126,15 @@ Same setup, 16 KiB responses through pyvisa-py, no byte lost in any run:
   becomes `/etc/ipython/ipython_config.py`, which IPython reads as a system config directory.
   `pyodide_kernel` starts IPython with `LitePythonShellApp.initialize()`, which runs
   `c.InteractiveShellApp.exec_lines`. This runs code at kernel start without any line in the notebook.
+  There can be only one such file, so the package uses `/etc/ipython/startup/50-pyodide-serial.py` instead, which
+  `initialize()` runs too. On a PC it goes to the virtual environment's `etc/`, and does nothing there.
+- `loadPyodide` does not install the dependencies of a wheel given by URL: pyserial needs its own entry, or `%pip`.
+- The kernel worker is at `extensions/@jupyterlite/pyodide-kernel-extension/static/` in the site, so
+  `../../../../pypi/<wheel>` works wherever the site is served, unlike `/pypi/<wheel>`.
+- `jupyter lite build` keeps what it has built in `.jupyterlite.doit.db`, next to the config. If the output is deleted
+  but not this file, the next build leaves out the settings of `jupyter-lite.json` without an error.
 - pyserial may be installed after the kernel starts (`%pip install`), so activation at start installs
-  a `sys.meta_path` finder that patches pyserial when it is imported.
+  a `sys.meta_path` finder, which works when pyserial is imported later.
 
 ## PyScript (main thread)
 
@@ -155,5 +198,3 @@ on Linux, with the mock port (2026-12-08).
 - Behind an authenticating proxy, Playwright's Firefox fails the fetches of JupyterLite's service worker
   (Pyodide from the CDN). The runner blocks the service worker in Firefox; the kernel then cannot read the
   site's files from `/drive`, so `browser-checks.ipynb` fetches its modules over HTTP.
-- Importing `webserial_proto._port` before `serial` fails with a circular import (the import of `serial`
-  runs the finder, which imports `_port` again). Phase 2 should not patch from inside the module being imported.

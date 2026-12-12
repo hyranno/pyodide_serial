@@ -1,0 +1,12 @@
+{
+  "name": "pyodide-serial-node-tests",
+  "private": true,
+  "type": "module",
+  "description": "Runs pyodide_serial on Pyodide in Node.js with a mock Web Serial port",
+  "scripts": {
+    "test": "node run.mjs"
+  },
+  "dependencies": {
+    "pyodide": "314.0.6"
+  }
+}

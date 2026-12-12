@@ -64,5 +64,6 @@ Its product name is "SCPI stub", but Windows' Device Manager lists it as "USB Se
 
 ## Run the checks
 
-`board-checks.ipynb` of the prototype's site runs the checks with the board
-(see "Run the checks with the board" in [prototype/README.md](../../prototype/README.md)).
+See "With the development board" in [testing.md](testing.md).
+The prototype's site has its own `board-checks.ipynb`, which also measures what the browser and driver do with DTR/RTS
+by themselves (see "Run the checks with the board" in [prototype/README.md](../../prototype/README.md)).

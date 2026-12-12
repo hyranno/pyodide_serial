@@ -28,6 +28,7 @@ dist/
 # JupyterLite build output
 site/_output/
 site/.jupyterlite.doit.db
+site/.cache/
 
 # Phase 1 prototype: build output and Node.js packages
 prototype/dist/
@@ -38,3 +39,7 @@ prototype/site/.cache/
 
 # Firmware of the development board: build output
 firmware/build/
+
+# Integration tests: Node.js packages and the built site
+tests/node/node_modules/
+tests/browser/_output/
