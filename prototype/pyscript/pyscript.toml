@@ -1,0 +1,12 @@
+# Served from prototype/ (see browser/run_pyscript.py): paths are relative to this file's URL.
+packages = [
+  "pyvisa",
+  "pyvisa-py",
+  "pyserial",
+  "../dist/webserial_proto-0.0.0-py3-none-any.whl",
+]
+
+[files]
+"../checks/check.py" = "./check.py"
+"../checks/browser_checks.py" = "./browser_checks.py"
+"../checks/mock_port.mjs" = "./mock_port.mjs"

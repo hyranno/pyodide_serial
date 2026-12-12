@@ -25,6 +25,7 @@ dev = [
     "jupyterlite-core",
     "jupyterlite-pyodide-kernel",
     "jupyter-server>=2.21.1",
+    "playwright>=1.65.3",
 ]
 
 [tool.hatch.version]

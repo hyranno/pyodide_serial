@@ -9,3 +9,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - Repository setup: devcontainer (uv, Node.js 26, arduino-cli with the ESP32 core),
   package skeleton, pre-commit hook and CI (ruff, pytest), and a JupyterLite site for manual tests.
+- Phase 1 prototype (`prototype/`): Web Serial port for pyvisa-py, checked on Pyodide in Node.js
+  with a mock port, and a JupyterLite site that loads it at kernel start. Findings in `doc/dev/design-notes.md`.
+- `prototype/browser/run.py`: runs the phase 1 checks in headless Chromium and Firefox (Playwright),
+  which the devcontainer now installs.
+- `prototype/pyscript/` and `prototype/browser/run_pyscript.py`: the same checks on the main thread
+  with PyScript, where the port is chosen with a button in the page.
+- `moz-firefox` in the browser checks: a released Firefox (the devcontainer installs it in `/opt/firefox`).

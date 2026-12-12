@@ -28,3 +28,10 @@ dist/
 # JupyterLite build output
 site/_output/
 site/.jupyterlite.doit.db
+
+# Phase 1 prototype: build output and Node.js packages
+prototype/dist/
+prototype/site/_output/
+prototype/site/.jupyterlite.doit.db
+prototype/node/node_modules/
+prototype/site/.cache/

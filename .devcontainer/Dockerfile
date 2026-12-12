@@ -22,6 +22,13 @@ RUN \
 # uv: Python project and virtual environment manager.
 COPY --from=ghcr.io/astral-sh/uv:latest /uv /uvx /usr/local/bin/
 
+# A released Firefox in /opt/firefox (Playwright's own Firefox is a patched build), for the browser checks
+# with "moz-firefox". Its system libraries come with Playwright's Firefox (postCreateCommand).
+RUN \
+  curl -fsSL "https://download.mozilla.org/?product=firefox-latest-ssl&os=linux64&lang=en-US" \
+    | tar -xJ -C /opt && \
+  ln -s /opt/firefox/firefox /usr/local/bin/firefox
+
 # arduino-cli and the ESP32 core, for the firmware of the development board.
 ARG ESP32_INDEX_URL=https://espressif.github.io/arduino-esp32/package_esp32_index.json
 RUN \
