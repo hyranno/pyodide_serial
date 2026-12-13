@@ -7,6 +7,6 @@
     "test": "node run.mjs"
   },
   "dependencies": {
-    "pyodide": "314.0.6"
+    "pyodide": "314.0.8"
   }
 }
