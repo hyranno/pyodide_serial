@@ -38,6 +38,18 @@ uv run pytest -q
 
 CI also runs the integration tests and builds the JupyterLite site: see [testing.md](testing.md).
 
+## Dependency updates
+
+Dependabot (`.github/dependabot.yml`) opens at most one pull request a month for each of the GitHub Actions,
+`uv.lock` and `tests/node/`. CI runs on them as on any other. Before merging, check what CI does not:
+
+- `pyodide` in `tests/node/package.json` should be the version that the site loads
+  (see [below](#jupyterlite-site-for-manual-tests)), which comes from `jupyterlite-pyodide-kernel` in `uv.lock`.
+- The actions used only by `release.yml` and `pages.yml` do not run in pull requests: read their release notes.
+
+Dependabot does not update the lower bounds in `pyproject.toml`, the PyScript version in `tests/browser/pyscript.html`
+or the devcontainer: change those by hand.
+
 ## JupyterLite site for manual tests
 
 `site/` holds a JupyterLite site to try the package in a browser.
