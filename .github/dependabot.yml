@@ -1,0 +1,29 @@
+# Monthly version updates, one pull request per ecosystem. See doc/dev/setup.md.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]
+
+  - package-ecosystem: uv
+    directory: /
+    schedule:
+      interval: monthly
+    # Do not raise the lower bounds in pyproject.toml: those of the package bind its users.
+    versioning-strategy: lockfile-only
+    groups:
+      python:
+        patterns: ["*"]
+
+  # Pyodide for the integration tests
+  - package-ecosystem: npm
+    directory: /tests/node
+    schedule:
+      interval: monthly
+    groups:
+      node-tests:
+        patterns: ["*"]
