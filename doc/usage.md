@@ -16,6 +16,9 @@ print(inst.query("*IDN?"))
 The browser needs the Web Serial API and JSPI: a recent Chrome, Edge or Firefox on a desktop computer.
 The page must be served with `https://`, or from `localhost`.
 
+To check whether your device works, and whether a script must wait after opening the port, run the
+[device check](https://hyranno.github.io/pyodide_serial/notebooks/index.html?path=device-check.ipynb).
+
 ## Names of ports
 
 A browser does not tell which port is `COM3`, and lists only the ports that the user has permitted for the site.

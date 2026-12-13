@@ -20,6 +20,10 @@ move from the browser to a PC later.
   which restarts some devices. PyVISA sets the baud rate just after opening, so `open_resource()` can do this twice:
   if your device restarts, wait until it is ready (`time.sleep()`) before the first command.
 
+The [device check](https://hyranno.github.io/pyodide_serial/notebooks/index.html?path=device-check.ipynb)
+tries a device and tells whether it restarts when the port is opened. To offer it to your users, copy
+`device-check.ipynb` and `device_check.py` from [`site/content/`](../site/content/) to your site, and adapt the text.
+
 ## A minimal site
 
 ```text
