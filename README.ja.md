@@ -7,11 +7,14 @@ pyserial 互換の **同期** シリアルポートを提供します。
 
 PC 上で pyvisa-py(`@py`)と `ASRL` リソースを使って書いた PyVISA のスクリプトを、
 書き換えずにブラウザで動かすことが目標です。
+`USB` リソース(USBTMC の計測器)も、[WebUSB API](https://developer.mozilla.org/ja/docs/Web/API/WebUSB_API) で動きます。
 
 ## 状態
 
 実験段階で、API は変わることがあります。Windows の Chrome では実機で、Linux の Chromium と Firefox では模擬ポートで
 動くことを確かめました。Linux での実機と、Firefox での実機はまだ確かめていません。
+USBTMC は模擬の機器でしか確かめていません。また、Windows と Linux ではシステムの変更が必要です:
+[USB instruments](doc/usage.md#usb-instruments)(英語)を見てください。
 
 - 手元の機器で試す: [デモ](https://hyranno.github.io/pyodide_serial/notebooks/index.html?path=demo.ipynb)(先に、許可についての注意書きを読んでください)
 - 手元の機器が問題なく使えるか、何に気をつければよいかを調べる: [機器の確認](https://hyranno.github.io/pyodide_serial/notebooks/index.html?path=device-check.ipynb)(英語)

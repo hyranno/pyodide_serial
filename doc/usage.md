@@ -43,9 +43,53 @@ import pyodide_serial
 pyodide_serial.select_port("COM3")
 ```
 
+## USB instruments
+
+Instruments with a USBTMC interface have resource names such as `USB0::0x0957::0x1796::MY12345678::INSTR`, instead of
+`ASRL...`. They run over WebUSB, which only Chrome, Edge and other browsers based on Chromium have. It needs PyUSB:
+
+```python
+%pip install pyvisa pyvisa-py pyserial pyusb
+```
+
+A script with such a name runs as on a PC. If the instrument is not permitted yet, `open_resource()` shows the button to
+choose it. `rm.list_resources()` lists the permitted ones. If you do not know the name:
+
+```python
+import pyodide_serial
+
+name = pyodide_serial.select_usbtmc()  # shows the button, and returns the resource name
+```
+
+Scripts that use PyUSB directly work too: `usb.core.find(idVendor=...)` shows the button if no permitted device matches.
+
+This has been checked only with simulated instruments so far.
+[usbtmc.ipynb](https://hyranno.github.io/pyodide_serial/notebooks/index.html?path=usbtmc.ipynb) tries yours.
+
+### What the operating system needs
+
+The browser can open a USB device only if no driver of the operating system holds it. Serial ports do not have this
+problem. If opening fails with `NetworkError` or `SecurityError`, this is the usual reason.
+
+| System | Needed, once for each computer |
+|---|---|
+| Windows | The WinUSB driver for the instrument, for example with [Zadig](https://zadig.akeo.ie/), as an administrator. It replaces the driver of the VISA library (NI-VISA, Keysight, ...), whose programs then no longer find the instrument, until you uninstall it in the Device Manager. An instrument whose firmware asks for WinUSB (Microsoft OS descriptors) needs nothing |
+| Linux | A udev rule that lets you use the device, as for pyvisa-py on a PC, and the kernel's `usbtmc` module must not hold it: `echo "blacklist usbtmc" \| sudo tee /etc/modprobe.d/no-usbtmc.conf`, then `sudo modprobe -r usbtmc`. pyvisa-py on a PC detaches the module by itself, but the browser does not |
+| macOS, ChromeOS | Nothing is expected to be needed (not checked) |
+
+So on a computer where you cannot install drivers, an instrument's serial port (RS-232 with a USB adapter) is the way.
+
+### Differences from PyUSB on a PC
+
+- A write or a control transfer that times out is aborted by closing the device and opening it again, as WebUSB
+  has no other way.
+- Isochronous transfers are not supported, and a few fields of the descriptors, such as `bMaxPower`, are not known.
+- The same as on a PC: pyvisa-py ends an answer at `chunk_size` (20 KiB). For longer ones, such as waveforms, set
+  it higher: `inst.chunk_size = 1024 * 1024`.
+
 ## Safety
 
-The package can use only the serial ports that the user has permitted in the browser's dialog.
+The package can use only the serial ports and USB devices that the user has permitted in the browser's dialog.
 Within that, these points need care.
 
 When you run notebooks:
@@ -64,7 +108,7 @@ When you publish a site, see also "Before you publish" in [device-sites.md](devi
 ## JupyterLite
 
 A site can install the package when its kernel starts: see [device-sites.md](device-sites.md). It is then active in every
-notebook, which installs the rest as on a PC: `%pip install pyvisa pyvisa-py pyserial`.
+notebook, which installs the rest as on a PC: `%pip install pyvisa pyvisa-py pyserial`, and `pyusb` for USB instruments.
 
 In another site, a notebook can install the package itself (`%pip install pyodide-serial`). Nothing activates it then,
 so it needs `import pyodide_serial; pyodide_serial.activate()` before opening a port.

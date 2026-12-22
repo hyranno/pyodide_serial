@@ -45,5 +45,5 @@ A version on PyPI cannot be replaced, only yanked: a mistake needs a new version
 
 The demo shares its origin, and so the permissions for serial ports, with all other pages under `hyranno.github.io`
 (see "Before you publish" in [device-sites.md](../device-sites.md)). This is accepted for a demo, to avoid a domain or
-an organization only for it; `demo.ipynb` and `device-check.ipynb` warn their users. Keep these warnings as
+an organization only for it; `demo.ipynb`, `usbtmc.ipynb` and `device-check.ipynb` warn their users. Keep these warnings as
 long as the origin is shared.

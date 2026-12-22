@@ -1,12 +1,15 @@
-"""Substitutes pyserial's platform modules with the ones of this package.
+"""Substitutes the platform modules of pyserial and PyUSB with the ones of this package.
 
 pyserial keeps what depends on the platform in ``serial.serialposix`` and
 ``serial.tools.list_ports_posix`` (Pyodide's ``os.name`` is ``posix``). A finder supplies these two
-from this package, so the rest of pyserial, and pyvisa-py, run unchanged.
+from this package, so the rest of pyserial, and pyvisa-py, run unchanged. In the same way it
+supplies PyUSB's backend. PyUSB's ``find()`` must also ask the user for a device, so it is wrapped
+when ``usb.core`` is imported.
 """
 
 import contextlib
 import importlib.abc
+import importlib.machinery
 import importlib.util
 import sys
 from pathlib import Path
@@ -14,11 +17,29 @@ from pathlib import Path
 _FILES = {
     "serial.serialposix": "_serialposix.py",
     "serial.tools.list_ports_posix": "_list_ports_posix.py",
+    "usb.backend.libusb1": "_usb_backend.py",
 }
+
+
+class _UsbCoreLoader(importlib.machinery.SourceFileLoader):
+    def exec_module(self, module):
+        super().exec_module(module)
+        _wrap_find(module)
+
+
+def _wrap_find(core):
+    from . import _usb_find
+
+    _usb_find.wrap(core)
 
 
 class _Finder(importlib.abc.MetaPathFinder):
     def find_spec(self, name, path, target=None):
+        if name == "usb.core":
+            spec = importlib.machinery.PathFinder.find_spec(name, path, target)
+            if spec is not None and spec.origin:
+                spec.loader = _UsbCoreLoader(name, spec.origin)
+            return spec
         if name not in _FILES:
             return None
         return importlib.util.spec_from_file_location(name, Path(__file__).with_name(_FILES[name]))
@@ -33,11 +54,16 @@ def install():
     sys.meta_path.insert(0, _finder)
     if "serial" in sys.modules:
         _replace_imported()
+    if "usb.core" in sys.modules:
+        sys.modules.pop("usb.backend.libusb1", None)
+        _wrap_find(sys.modules["usb.core"])
     if "pyvisa_py.sessions" in sys.modules:
-        # pyvisa-py has registered ASRL as unavailable: importing its module again registers it.
-        sys.modules.pop("pyvisa_py.serial", None)
-        with contextlib.suppress(ImportError):  # pyserial is not installed
-            importlib.import_module("pyvisa_py.serial")
+        # pyvisa-py has registered ASRL and USB as unavailable: importing its modules again
+        # registers them.
+        for name in ["pyvisa_py.serial", "pyvisa_py.usb"]:
+            sys.modules.pop(name, None)
+            with contextlib.suppress(ImportError, OSError):  # pyserial or PyUSB is not installed
+                importlib.import_module(name)
 
 
 def _replace_imported():

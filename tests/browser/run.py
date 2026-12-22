@@ -1,4 +1,4 @@
-"""Run the package in headless browsers, with mock serial ports.
+"""Run the package in headless browsers, with mock serial ports and USB devices.
 
 Usage, from the repository root:
 
@@ -8,12 +8,12 @@ Usage, from the repository root:
 
 Builds the wheel and the JupyterLite site with content/browser-test.ipynb, serves them in this
 process below a path (as a project page on GitHub Pages is), and checks in each browser that
-open_resource() shows a button, and that the port chosen with it opens:
+open_resource() shows a button, and that the port or USB device chosen with it opens:
 
 - jupyterlite: Python in the kernel's worker, the button in the page
 - pyscript: Python on the page's main thread
 
-The browser's own port dialog and real ports need a person: see doc/dev/testing.md.
+The browser's own dialogs and real devices need a person: see doc/dev/testing.md.
 """
 
 import argparse
@@ -36,6 +36,7 @@ ROOT = HERE.parents[1]
 SERVED = HERE / "_output"  # holds the site in the folder BASE
 BASE = "project"
 MOCK_PORT = ROOT / "tests" / "node" / "mock_port.mjs"
+MOCK_USB = ROOT / "tests" / "node" / "mock_usb.mjs"
 PASSED = "BROWSER TEST PASSED"
 
 KERNEL_IDLE_JS = """
@@ -53,15 +54,23 @@ RUN_CELL_JS = """
 """
 
 
-def fake_serial_js():
-    """The page's navigator.serial: the user always chooses the second port."""
+def fake_apis_js():
+    """The page's navigator.serial and navigator.usb: the user always chooses the second one."""
     return (
         "(() => {"
         + MOCK_PORT.read_text().replace("export ", "")
+        + MOCK_USB.read_text().replace("export ", "")
         + """
         const ports = [new MockSerialPort(0x1a86, 0x55d3), new MockSerialPort(0x303a, 0x1001)];
         const serial = { getPorts: async () => ports, requestPort: async () => ports[1] };
         Object.defineProperty(Navigator.prototype, "serial", { get: () => serial });
+        const devices = ["MY001", "MY002"].map((n) => new MockUsbDevice(0x0957, 0x1796, n));
+        let permitted = 1;
+        const usb = {
+          getDevices: async () => devices.slice(0, permitted),
+          requestDevice: async () => devices[(permitted = 2) - 1],
+        };
+        Object.defineProperty(Navigator.prototype, "usb", { get: () => usb });
         })()"""
     )
 
@@ -83,6 +92,7 @@ def build():
     )
     state.unlink()
     shutil.copy(MOCK_PORT, SERVED)
+    shutil.copy(MOCK_USB, SERVED)
     [wheel] = (ROOT / "dist").glob("*.whl")
     html = (HERE / "pyscript.html").read_text().replace("WHEEL", wheel.name)
     (site / "pyscript.html").write_text(html)
@@ -149,8 +159,8 @@ def launch(playwright, name, executable, home):
 
 
 def wait_and_click(page, finished, deadline):
-    """Click the button to choose a port when it appears; return whether ``finished()``."""
-    button = page.locator("button:enabled", has_text="Choose a serial port")
+    """Click the button to choose a device when it appears; return whether ``finished()``."""
+    button = page.locator("button:enabled", has_text="Choose a ")
     while time.monotonic() < deadline:
         if button.count():
             print("  clicking the button", flush=True)
@@ -191,7 +201,7 @@ def run(browser, test, base_url, timeout):
     # Playwright's Firefox fails the service worker's fetches through an authenticating proxy.
     blocked = browser.browser_type.name == "firefox" and proxy_settings() is not None
     context = browser.new_context(service_workers="block" if blocked else "allow")
-    context.add_init_script(fake_serial_js())
+    context.add_init_script(fake_apis_js())
     page = context.new_page()
     page.on("pageerror", lambda e: print("  page error:", e))
     outputs = test(page, base_url, time.monotonic() + timeout)

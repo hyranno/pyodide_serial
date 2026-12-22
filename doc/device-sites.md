@@ -98,6 +98,12 @@ from PyPI, and `"disablePyPIFallback": true`, next to `loadPyodideOptions`, make
 the same setting keeps the kernel from starting. Pyodide still comes from the jsDelivr CDN: see
 [the documentation of the kernel](https://jupyterlite-pyodide-kernel.readthedocs.io/) to serve it yourself.
 
+### USB instruments (USBTMC)
+
+For devices with a `USB...::INSTR` resource name, also provide `pyusb` (`pyusb==1.3.1`), and install it with the others.
+Read [what the operating system needs](usage.md#what-the-operating-system-needs) first. If you make the device's
+firmware, add Microsoft OS 2.0 descriptors that ask for WinUSB: Windows then needs no driver installation.
+
 ## Before you publish
 
 - **Use an origin of its own** (scheme, host and port), such as `https://notebooks.example.com/`. The browser gives the
@@ -106,7 +112,7 @@ the same setting keeps the kernel from starting. Pyodide still comes from the js
 - Everything that the site loads, such as packages and scripts from a CDN, can use these devices too.
   Take it from sources that you trust, and pin the versions, as above.
 - When you change a wheel, change its version: browsers may keep using the old file with the same name.
-- If the site is embedded in a page of another origin, that page must allow it: `<iframe allow="serial" ...>`.
+- If the site is embedded in a page of another origin, that page must allow it: `<iframe allow="serial" ...>`, or `usb` for USB instruments.
 - Tell users which browsers work (a recent Chrome, Edge or Firefox on a desktop computer), and whether the device needs
   a driver on their operating system. The browser uses the operating system's driver.
 

@@ -835,6 +835,11 @@ dependencies = [
     { name = "pyserial" },
 ]
 
+[package.optional-dependencies]
+usb = [
+    { name = "pyusb" },
+]
+
 [package.dev-dependencies]
 dev = [
     { name = "jupyter-server" },
@@ -842,13 +847,18 @@ dev = [
     { name = "jupyterlite-pyodide-kernel" },
     { name = "playwright" },
     { name = "pytest" },
+    { name = "pyusb" },
     { name = "pyvisa" },
     { name = "pyvisa-py" },
     { name = "ruff" },
 ]
 
 [package.metadata]
-requires-dist = [{ name = "pyserial", specifier = ">=3.5" }]
+requires-dist = [
+    { name = "pyserial", specifier = ">=3.5" },
+    { name = "pyusb", marker = "extra == 'usb'", specifier = ">=1.3.1" },
+]
+provides-extras = ["usb"]
 
 [package.metadata.requires-dev]
 dev = [
@@ -857,6 +867,7 @@ dev = [
     { name = "jupyterlite-pyodide-kernel" },
     { name = "playwright", specifier = ">=1.65.3" },
     { name = "pytest" },
+    { name = "pyusb", specifier = ">=1.3.1" },
     { name = "pyvisa", specifier = ">=1.16.2" },
     { name = "pyvisa-py", specifier = ">=0.8.1" },
     { name = "ruff" },
@@ -906,6 +917,15 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/21/25/5473e46b179f8e8b4ad3aeeb36773d1701b7770eaf5e5bc2025c7303b598/python_json_logger-4.2.0.tar.gz", hash = "sha256:e371ebe22ec01e289850102091a2b1f6fc9e655c7f1f5f29073936756c290afa", size = 18211, upload-time = "2026-08-15T11:36:38.232Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/dc/55/6467fde553886cb293e41538f3a8b4e4fd4688c6df242cf982162d8367fb/python_json_logger-4.2.0-py3-none-any.whl", hash = "sha256:158a52126fcd6869e09574d2b66272666f3dc8f468c62637ef9a1fa883719cb9", size = 14988, upload-time = "2026-08-15T11:36:36.821Z" },
+]
+
+[[package]]
+name = "pyusb"
+version = "1.3.1"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/00/6b/ce3727395e52b7b76dfcf0c665e37d223b680b9becc60710d4bc08b7b7cb/pyusb-1.3.1.tar.gz", hash = "sha256:3af070b607467c1c164f49d5b0caabe8ac78dbed9298d703a8dbf9df4052d17e", size = 77281, upload-time = "2025-01-08T23:45:01.866Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/28/b8/27e6312e86408a44fe16bd28ee12dd98608b39f7e7e57884a24e8f29b573/pyusb-1.3.1-py3-none-any.whl", hash = "sha256:bf9b754557af4717fe80c2b07cc2b923a9151f5c08d17bdb5345dac09d6a0430", size = 58465, upload-time = "2025-01-08T23:45:00.029Z" },
 ]
 
 [[package]]
