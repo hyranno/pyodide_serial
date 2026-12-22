@@ -45,6 +45,18 @@ pyodide_serial.select_port("COM3")
 
 ## USB instruments
 
+**If the instrument has an RS-232 port, or its USB port can act as a serial port, use that instead: it is usually easier.**
+Use its `ASRL...` resource name, as in the sections above. The browser then works through the serial driver of the
+operating system, so the driver changes [below](#what-the-operating-system-needs) are not needed, and other programs
+still find the instrument.
+
+- RS-232 needs a serial port on the computer, or a USB adapter whose driver is installed. Also check the kind of cable
+  (straight or null modem) and the baud rate in the instrument's manual.
+- For USB, look for "virtual COM port", "VCP" or "CDC" in the manual. Some instruments can switch from USBTMC to it.
+- On Linux, you may need to be in the group that can use serial ports, such as `dialout`.
+
+The rest of this section is for instruments that have only USBTMC.
+
 Instruments with a USBTMC interface have resource names such as `USB0::0x0957::0x1796::MY12345678::INSTR`, instead of
 `ASRL...`. They run over WebUSB, which only Chrome, Edge and other browsers based on Chromium have. It needs PyUSB:
 
@@ -77,8 +89,6 @@ try on your system. The browser does not tell which driver or program holds the 
 | Windows | The WinUSB driver for the instrument, for example with [Zadig](https://zadig.akeo.ie/), as an administrator. It replaces the driver of the VISA library (NI-VISA, Keysight, ...), whose programs then no longer find the instrument, until you uninstall it in the Device Manager. pyvisa-py on a PC needs the same replacement; PyVISA with a VISA library does not. An instrument whose firmware asks for WinUSB (Microsoft OS descriptors) needs nothing |
 | Linux | A udev rule that lets you use the device, as for pyvisa-py on a PC, and the kernel's `usbtmc` module must not hold it: `echo "blacklist usbtmc" \| sudo tee /etc/modprobe.d/no-usbtmc.conf`, then `sudo modprobe -r usbtmc`. pyvisa-py on a PC detaches the module by itself, but the browser does not |
 | macOS, ChromeOS | Nothing is expected to be needed (not checked) |
-
-So on a computer where you cannot install drivers, an instrument's serial port (RS-232 with a USB adapter) is the way.
 
 ### Differences from PyUSB on a PC
 

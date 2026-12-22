@@ -16,7 +16,7 @@ but **only under conditions that serial ports do not have**:
 - Linux: an administrator must add a udev rule and keep the kernel's `usbtmc` module off the instrument.
 - Firefox: not available, as it has no WebUSB.
 
-On a shared or managed computer, use the instrument's serial port instead if it has one. Details:
+If the instrument has a serial port (RS-232 or virtual COM port), using that instead is usually easier. Details:
 [USB instruments](https://github.com/hyranno/pyodide_serial/blob/main/doc/usage.md#usb-instruments).
 
 ## Status
