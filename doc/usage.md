@@ -73,7 +73,7 @@ problem. If opening fails with `NetworkError` or `SecurityError`, this is the us
 
 | System | Needed, once for each computer |
 |---|---|
-| Windows | The WinUSB driver for the instrument, for example with [Zadig](https://zadig.akeo.ie/), as an administrator. It replaces the driver of the VISA library (NI-VISA, Keysight, ...), whose programs then no longer find the instrument, until you uninstall it in the Device Manager. An instrument whose firmware asks for WinUSB (Microsoft OS descriptors) needs nothing |
+| Windows | The WinUSB driver for the instrument, for example with [Zadig](https://zadig.akeo.ie/), as an administrator. It replaces the driver of the VISA library (NI-VISA, Keysight, ...), whose programs then no longer find the instrument, until you uninstall it in the Device Manager. pyvisa-py on a PC needs the same replacement; PyVISA with a VISA library does not. An instrument whose firmware asks for WinUSB (Microsoft OS descriptors) needs nothing |
 | Linux | A udev rule that lets you use the device, as for pyvisa-py on a PC, and the kernel's `usbtmc` module must not hold it: `echo "blacklist usbtmc" \| sudo tee /etc/modprobe.d/no-usbtmc.conf`, then `sudo modprobe -r usbtmc`. pyvisa-py on a PC detaches the module by itself, but the browser does not |
 | macOS, ChromeOS | Nothing is expected to be needed (not checked) |
 
