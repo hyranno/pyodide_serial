@@ -69,6 +69,8 @@ Written from the [specification](https://usb.spec.whatwg.org/) and Chromium's so
 - Chromium needs the interface to be free of drivers. On Windows it opens only functions whose driver is WinUSB
   (`usb_service_win.cc`); the USBTMC drivers of VISA libraries are others. On Linux it detaches no driver by default
   (`kAutomaticUsbDetach`), and even with that feature `usbtmc` is not on its list (`usb_interface_detach_allowlist.cc`).
+  A page sees only a `NetworkError` or `SecurityError`, not the driver, so `_open_hint()` gives the likely reasons for
+  the system in `navigator.userAgentData.platform`.
 - Firefox has no WebUSB. This is not reported at kernel start, as most users need only serial ports, but when a USB
   device is asked for.
 

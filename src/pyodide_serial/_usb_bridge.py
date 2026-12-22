@@ -25,11 +25,31 @@ _STATUS = {
     "babble": ("the device sent more than was asked for", errno.EOVERFLOW),
 }
 
-_DRIVER_HINT = (
-    ". The browser can use only a device that no driver of the operating system holds: on Windows "
-    "it needs the WinUSB driver, and on Linux a udev rule, and no usbtmc module. It must not be "
-    "open in another program or page either. See 'USB instruments' in pyodide_serial's doc/usage.md"
-)
+# The browser tells neither which driver holds a device nor whether another program does, so these
+# are only the likely reasons.
+_HINTS = {
+    "Windows": (
+        "Probably the driver of a VISA library (NI-VISA, Keysight, ...) holds the device, or it "
+        "has no WinUSB driver. To keep using the VISA library, run the script with Python and "
+        "PyVISA on the PC. To use the device in the browser, replace its driver with WinUSB "
+        "(needs an administrator; VISA programs then no longer find it)."
+    ),
+    "Linux": (
+        "Probably the kernel's usbtmc module holds the device, or you have no permission to use "
+        "it. Unload the module, and add a udev rule for the device (needs an administrator)."
+    ),
+}
+_OTHER_HINT = "Probably a driver of the operating system holds the device."
+
+
+def _open_hint():
+    """Return what to try when a device cannot be opened or claimed."""
+    data = getattr(js.navigator, "userAgentData", None)
+    hint = _HINTS.get(getattr(data, "platform", None), _OTHER_HINT)
+    return (
+        f"\n{hint}\nIf it is open in another program or browser tab, close it there."
+        "\nSee 'USB instruments' in https://github.com/hyranno/pyodide_serial/blob/main/doc/usage.md"
+    )
 
 
 def _error(e, hint=""):
@@ -180,7 +200,7 @@ class Connection:
         try:
             _js.call(function, *args)
         except _js.JsError as e:
-            hint = _DRIVER_HINT if e.name in ("NetworkError", "SecurityError") else ""
+            hint = _open_hint() if e.name in ("NetworkError", "SecurityError") else ""
             raise _error(e, hint) from e
 
     def close(self):

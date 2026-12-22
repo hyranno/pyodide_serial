@@ -4,6 +4,7 @@ import asyncio
 import gc
 import time
 
+import js
 import pyvisa
 import usb.core
 from pyodide.ffi import run_sync
@@ -99,8 +100,12 @@ def check_write_timeout():
 
 def check_driver():
     device.driver = True
-    fails(open_instrument, "NetworkError", "WinUSB")
+    fails(open_instrument, "NetworkError", "driver of the operating system", "another program")
     assert not device.opened
+    for platform, word in [("Windows", "WinUSB"), ("Linux", "udev"), ("macOS", "operating system")]:
+        js.navigator.userAgentData = js.JSON.parse(f'{{"platform": "{platform}"}}')
+        fails(open_instrument, "NetworkError", word, "another program")
+    del js.navigator.userAgentData
     device.driver = False
 
 

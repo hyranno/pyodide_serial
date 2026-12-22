@@ -69,7 +69,8 @@ This has been checked only with simulated instruments so far.
 ### What the operating system needs
 
 The browser can open a USB device only if no driver of the operating system holds it. Serial ports do not have this
-problem. If opening fails with `NetworkError` or `SecurityError`, this is the usual reason.
+problem. If opening fails with `NetworkError` or `SecurityError`, this is the usual reason, and the message says what to
+try on your system. The browser does not tell which driver or program holds the device, so the message can only guess.
 
 | System | Needed, once for each computer |
 |---|---|
