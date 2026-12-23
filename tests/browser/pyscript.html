@@ -14,13 +14,17 @@
 </head>
 <body>
   <pre id="log"></pre>
-  <script type="py" config='{"packages": ["pyvisa", "pyvisa-py", "./pypi/WHEEL"]}'>
+  <script type="py" config='{"packages": ["pyusb", "pyvisa", "pyvisa-py", "./pypi/WHEEL"]}'>
     import js
     import pyvisa
 
     rm = pyvisa.ResourceManager("@py")
     inst = rm.open_resource("ASRLwebserial::INSTR", read_termination="\n", write_termination="\n")
-    js.document.getElementById("log").textContent = inst.query("*IDN?") + "\nBROWSER TEST PASSED"
+    answer = inst.query("*IDN?")
+    name = "USB0::0x0957::0x1796::MY002::INSTR"
+    inst = rm.open_resource(name, read_termination="\n", write_termination="\n")
+    answer += inst.query("*IDN?")
+    js.document.getElementById("log").textContent = answer + "\nBROWSER TEST PASSED"
   </script>
 </body>
 </html>

@@ -1,16 +1,23 @@
-// The button that opens the browser's port dialog: requestPort() needs a click, and a page (not a worker).
+// The button that opens the browser's dialog to choose a serial port or a USB device:
+// requestPort() and requestDevice() need a click, and a page (not a worker).
 (() => {
   const CHANNEL = "pyodide_serial";
+  const KINDS = {
+    serial: { what: "serial port", api: "serial", request: "requestPort", list: "getPorts" },
+    usb: { what: "USB device", api: "usb", request: "requestDevice", list: "getDevices" },
+  };
 
   // Also runs in the page as text (see fromPage), so it must not use anything outside itself.
-  async function request(button, filters) {
+  async function request(button, kind, filters) {
     const status = button.nextElementSibling;
     button.disabled = true;
     try {
-      const port = await navigator.serial.requestPort(filters.length ? { filters } : {});
-      const ports = await navigator.serial.getPorts();
+      const api = navigator[kind.api];
+      const chosen = await api[kind.request](filters.length ? { filters } : {});
+      const all = await api[kind.list]();
       status.textContent = "Chosen";
-      return { index: ports.indexOf(port), count: ports.length, error: null };
+      const { vendorId, productId, serialNumber } = chosen; // of a USB device
+      return { index: all.indexOf(chosen), count: all.length, vendorId, productId, serialNumber, error: null };
     } catch (e) {
       const error = e.name === "NotFoundError" ? "the dialog was closed" : `${e.name}: ${e.message}`;
       status.textContent = error;
@@ -37,17 +44,20 @@
   }
 
   return {
+    what: (kind) => KINDS[kind].what,
+    requestName: (kind) => `navigator.${KINDS[kind].api}.${KINDS[kind].request}`,
+
     // Python runs on the page's main thread (PyScript).
-    inThisThread(filters, timeoutMs, parent) {
+    inThisThread(kind, filters, timeoutMs, parent) {
       const p = document.createElement("p");
       const button = document.createElement("button");
-      button.textContent = "Choose a serial port";
+      button.textContent = `Choose a ${KINDS[kind].what}`;
       p.append(button, " ", document.createElement("span"));
       parent.append(p);
       return withTimeout(timeoutMs, (done, stopTimer) => {
         button.onclick = async () => {
           stopTimer();
-          done(await request(button, filters));
+          done(await request(button, KINDS[kind], filters));
         };
         return () => {
           button.disabled = true;
@@ -56,7 +66,7 @@
     },
 
     // Python runs in a worker (JupyterLite): the page runs `onclick` and answers over a channel.
-    fromPage(id, filters, timeoutMs) {
+    fromPage(kind, id, filters, timeoutMs) {
       const answer = withTimeout(timeoutMs, (done) => {
         const channel = new BroadcastChannel(CHANNEL);
         channel.onmessage = ({ data }) => {
@@ -65,7 +75,7 @@
         return () => channel.close();
       });
       const onclick = `(async (button) => {
-        const answer = await (${request})(button, ${JSON.stringify(filters)});
+        const answer = await (${request})(button, ${JSON.stringify(KINDS[kind])}, ${JSON.stringify(filters)});
         const channel = new BroadcastChannel(${JSON.stringify(CHANNEL)});
         channel.postMessage({ ...answer, id: ${JSON.stringify(id)} });
         channel.close();

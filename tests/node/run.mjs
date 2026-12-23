@@ -1,11 +1,12 @@
-// Runs checks.py on Pyodide in Node.js (which has JSPI), with mock ports as navigator.serial.
+// Runs checks.py on Pyodide in Node.js (which has JSPI), with mocks as navigator.serial and navigator.usb.
 // Usage: uv build --wheel && cd tests/node && npm ci && node run.mjs
-// The wheel is loaded and activated before pyserial is there, as a JupyterLite site does.
+// The wheel is loaded and activated before pyserial and PyUSB are there, as a JupyterLite site does.
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { loadPyodide } from "pyodide";
 import { MockSerialPort } from "./mock_port.mjs";
+import { MockUsbDevice } from "./mock_usb.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const dist = path.resolve(here, "../../dist");
@@ -17,11 +18,17 @@ Object.defineProperty(globalThis.navigator, "serial", {
   value: { getPorts: async () => [...ports] },
   configurable: true,
 });
+const usbDevice = new MockUsbDevice(0x0957, 0x1796, "MY001");
+Object.defineProperty(globalThis.navigator, "usb", {
+  value: { getDevices: async () => [usbDevice] },
+  configurable: true,
+});
 globalThis.isSecureContext = true;
 
 const py = await loadPyodide({ packages: [path.join(dist, wheels[0])] });
 await py.loadPackage(["micropip", "ipython"]);
 py.globals.set("ports", py.toPy(ports));
+py.globals.set("usb_device", usbDevice);
 // What IPython does when it starts: it runs the startup file that the wheel installed.
 py.runPython(`
 from pathlib import Path
@@ -31,9 +38,10 @@ exec(startup.read_text())
 `);
 await py.runPythonAsync(`
 import micropip
-await micropip.install(["pyserial", "pyvisa", "pyvisa-py"])
+await micropip.install(["pyserial", "pyusb", "pyvisa", "pyvisa-py"])
 `);
 await py.runPythonAsync(readFileSync(path.join(here, "checks.py"), "utf-8"));
+await py.runPythonAsync(readFileSync(path.join(here, "usb_checks.py"), "utf-8"));
 // The page for users who try their own device, on the same mock port.
 const deviceCheck = readFileSync(path.resolve(here, "../../site/content/device_check.py"));
 py.FS.writeFile("device_check.py", deviceCheck);

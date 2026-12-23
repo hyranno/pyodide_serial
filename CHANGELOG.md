@@ -7,6 +7,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- USB instruments (USBTMC) on WebUSB, in Chrome and Edge: unmodified pyvisa-py opens `USB...::INSTR` resources, and
+  PyUSB scripts run, with a button to choose the device. `select_usbtmc()` returns the name of a chosen instrument.
+  Not checked with real instruments yet. Windows and Linux need a change to the system: see "USB instruments" in
+  `doc/usage.md`. `usbtmc.ipynb` in the demo site tries it.
 - `device-check.ipynb` in the demo site, where users check whether their own device works in the browser. It prints a
   PyVISA script for the device, or what to try.
 

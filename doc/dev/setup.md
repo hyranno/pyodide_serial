@@ -56,7 +56,7 @@ or the devcontainer: change those by hand.
 It installs the package's wheel and activates it at kernel start (`site/jupyter-lite.json`).
 `site/content/` holds its notebooks: `check-kernel.ipynb` shows the Python and Pyodide versions
 and whether JSPI and Web Serial are available in the kernel; `board-checks.ipynb` is for the development board;
-`demo.ipynb` asks any SCPI device for its `*IDN?`. The same site is the public demo: see [release.md](release.md).
+`demo.ipynb` asks any SCPI device for its `*IDN?`, and `usbtmc.ipynb` a USB instrument. The same site is the public demo: see [release.md](release.md).
 
 Build it:
 

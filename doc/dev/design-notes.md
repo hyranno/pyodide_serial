@@ -14,9 +14,14 @@ pyvisa-py 0.8.1, pyserial 3.5.
 | `_serialposix.py` | Imported as `serial.serialposix`: the `Serial` class, with timeouts and the Python-side buffer |
 | `_list_ports_posix.py` | Imported as `serial.tools.list_ports_posix`: `comports()` |
 | `_ports.py` | Names of the ports, and which port a name means |
-| `_bridge.py` | All calls into JavaScript. The unit tests replace it with `tests/fake_bridge.py` |
+| `_bridge.py` | All calls into Web Serial. The unit tests replace it with `tests/fake_bridge.py` |
 | `_transport.js` | An open port: read loop, buffer, writing, control lines |
-| `_chooser.js` | The button that opens the browser's port dialog |
+| `_usb_backend.py` | Imported as `usb.backend.libusb1`: PyUSB's backend on WebUSB |
+| `_usb_find.py` | Wraps `usb.core.find()`, so that it asks the user for a device |
+| `_usb_bridge.py` | All calls into WebUSB. The unit tests replace it with `tests/fake_usb_bridge.py` |
+| `_usb.js` | An open USB device: timeouts and aborting |
+| `_js.py` | What the two bridges share: waiting for JavaScript, and choosing a device |
+| `_chooser.js` | The button that opens the browser's dialog to choose a port or USB device |
 | `_ipython_startup.py` | Installed as an IPython startup file, which activates the package at kernel start |
 
 - pyserial keeps everything that depends on the platform in the two modules above. Supplying them, rather than
@@ -42,6 +47,32 @@ pyvisa-py 0.8.1, pyserial 3.5.
   permitted there, the dialog shows only that kind of device.
 - A name written for a PC (`COM3`) always asks the first time, even if only one port is permitted. Taking that port
   silently would save a click, but could send commands to another device than the script is for, e.g. a power supply.
+
+## USBTMC over WebUSB
+
+Written from the [specification](https://usb.spec.whatwg.org/) and Chromium's source (2026-12-22), and tested only with
+`tests/node/mock_usb.mjs`, not with a real device.
+
+- pyvisa-py's USB sessions use PyUSB, which looks for its backends in the order libusb1, openusb, libusb0. Supplying
+  `usb.backend.libusb1` leaves both unchanged. Only asking the user needs more: a backend is not told which
+  device is wanted, so `usb.core.find()` is wrapped when it is imported. It asks only if a vendor ID is given and nothing
+  matches: `list_resources()`, and the bare `find()` when pyvisa-py is imported, must not show a button.
+- USBTMC's class (0xFE) is not one of WebUSB's protected classes. `getDevices()` works in workers; `requestDevice()`
+  needs the page and a click, as `requestPort()` does.
+- PyUSB opens the device to read a string, which `list_resources()` does for each one. The browser has already read the
+  strings, so the backend answers from them, and opens the device only when something else is asked for.
+- WebUSB has no timeouts, and a transfer can only be aborted by closing the device (or by selecting an alternate setting).
+  - A read that timed out stays pending, and the next read of the endpoint takes over its data. This is what libusb's
+    caller sees too, as the device keeps the data until the host asks. pyvisa-py then aborts the USBTMC transfer itself.
+  - A write that timed out must not reach the instrument later (`OUTP ON`), so the device is closed, opened and claimed
+    again. How real devices and drivers take this is not known yet.
+- Chromium needs the interface to be free of drivers. On Windows it opens only functions whose driver is WinUSB
+  (`usb_service_win.cc`); the USBTMC drivers of VISA libraries are others. On Linux it detaches no driver by default
+  (`kAutomaticUsbDetach`), and even with that feature `usbtmc` is not on its list (`usb_interface_detach_allowlist.cc`).
+  A page sees only a `NetworkError` or `SecurityError`, not the driver, so `_open_hint()` gives the likely reasons for
+  the system in `navigator.userAgentData.platform`.
+- Firefox has no WebUSB. This is not reported at kernel start, as most users need only serial ports, but when a USB
+  device is asked for.
 
 ## pyserial on Pyodide
 
